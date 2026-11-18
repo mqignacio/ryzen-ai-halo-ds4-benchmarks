@@ -40,23 +40,31 @@ source at
 
 ## Stages
 
-### Stage 0 — repo baseline — `[in_progress]`
+### Stage 0 — repo baseline — `[completed]`
 - [x] `git init`, `.gitignore`
 - [x] `scripts/pull-model.sh`, `create-toolbox.sh`, `start-ds4.sh`, `stop-ds4.sh`, `verify-ds4.sh`, `install-pi-provider.sh`
 - [x] `pi/models.ds4.json` provider fragment
 - [x] `runbook.md`
 - [x] Validate: bash syntax check on every script, JSON parse on the fragment
-- [ ] Commit
+- [x] Commit `0959f00`. `verify-ds4.sh` dry-run against a dead port fails cleanly;
+      `install-pi-provider.sh` tested against a copy of the live config and kept
+      `aiand` and `lemonade`.
 
 ### Stage 1 — model download — `[completed]`
 - [x] `hf download antirez/deepseek-v4-gguf` IQ2_XXS imatrix into `~/ds4`
 - [x] Exit check: file is exactly 86,720,111,488 bytes (80.76 GiB), GGUF magic bytes present
 - Took 3 h 21 min at 57.5 Mbit/s average.
 
-### Stage 2 — image and toolbox — `[not_started]`
-- [ ] `podman pull docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0`
-- [ ] `distrobox create ds4-rocm-10.0` with the `amd-rocm` profile flags
-- [ ] Exit check: `ds4-server --help` runs inside the toolbox
+### Stage 2 — image and toolbox — `[completed]`
+- [x] `podman pull docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0` — 6.23 GB on disk
+- [x] `distrobox create ds4-rocm-10.0` with the `amd-rocm` profile flags
+- [x] Exit check: `ds4-server --help` runs inside the toolbox
+- [x] Extra check: `rocminfo` inside the ds4 image lists `gfx1151` with the exact
+      flags `start-ds4.sh` uses
+- [x] Verified every flag `start-ds4.sh` passes exists in `ds4-server --help`:
+      `-m/--model`, `-c/--ctx`, `--host`, `--port`, `--kv-disk-dir`,
+      `--kv-disk-space-mb`. `ds4-server` also serves Anthropic and Responses
+      APIs, which matches the playbook.
 
 ### Stage 3 — GPU shared memory, then reboot — `[blocked: needs human sudo]`
 - [ ] Human runs `sudo amd-ttm --set 110`
