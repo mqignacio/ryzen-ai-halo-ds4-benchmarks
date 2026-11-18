@@ -93,6 +93,31 @@ scripts/stop-ds4.sh
 
 Start `pi`, run `/model`, pick `ds4/deepseek-v4-flash`.
 
+Or from the command line:
+
+```
+pi -p --provider ds4 --model deepseek-v4-flash "your prompt"
+```
+
+Thinking is on by default. The model reasons for a while before it writes an
+answer, which makes a short turn feel slow. For quick work add
+`--thinking off` to `pi`, or press the thinking key in the pi interface.
+
+## Measured on this machine (2026-11-19)
+
+| Measurement | Value |
+|---|---|
+| Model load | 80.76 GiB of tensors prepared in 13.97 s |
+| Planned memory | 83.69 GiB = resident 80.76 + KV 1.97 + buffers 0.96 |
+| GPU memory used after load | 90,235 MB of a 112,640 MB pool |
+| First token | 0.82 s |
+| First visible answer token | 32.11 s with thinking on |
+| Decode speed | 87.0 chars/s |
+| Short pi turn with `--thinking off` | a few seconds |
+
+`/v1/models` lists two ids, `deepseek-v4-flash` and `deepseek-v4-pro`. This
+setup serves the Flash weights; the client config uses `deepseek-v4-flash`.
+
 ## Settings you can change
 
 `scripts/start-ds4.sh` reads these environment variables:
@@ -114,6 +139,10 @@ If you change `CTX`, also change `contextWindow` in
 
 **Out of memory while loading.** Lower `CTX`. Or raise the shared memory pool
 with `sudo amd-ttm --set 105` and reboot. Or stop other programs that use the GPU.
+
+**The server does not start by itself after a reboot.** Run
+`scripts/start-ds4.sh` again each time. There is no systemd unit; add one if
+you want the server always on.
 
 **Port 8000 is taken.** Use another port: `PORT=8010 scripts/start-ds4.sh`.
 Then change `baseUrl` in `pi/models.ds4.json` to match.

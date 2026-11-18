@@ -66,24 +66,43 @@ source at
       `--kv-disk-space-mb`. `ds4-server` also serves Anthropic and Responses
       APIs, which matches the playbook.
 
-### Stage 3 — GPU shared memory, then reboot — `[blocked: needs human sudo]`
-- [ ] Human runs `sudo amd-ttm --set 110`
-- [ ] Human answers yes to the reboot prompt
-- [ ] Exit check after reboot: `amd-ttm` reports 110.00 GiB
+### Stage 3 — GPU shared memory, then reboot — `[completed]`
+- [x] Human ran `sudo amd-ttm --set 110`
+- [x] Human answered yes to the reboot prompt
+- [x] Exit check after reboot: `amd-ttm` reports 110.00 GB (28,835,840 pages),
+      `/etc/modprobe.d/ttm.conf` holds the new value, `amd-smi` shows
+      TOTAL_GTT 112,640 MB, machine up 4 minutes on 2026-11-19
 - Why 110: playbook minimum for IQ2_XXS at 126k context. 110 GiB leaves 15.12 GiB
   for the OS. `amd-ttm` warns above 90% of RAM, which is 112.61 GiB, so 110 passes
   without a warning.
 
-### Stage 4 — start server, wire pi — `[not_started, needs new session after reboot]`
-- [ ] Confirm Lemonade has no model loaded (`amd-smi metric --mem-usage`)
-- [ ] `scripts/start-ds4.sh` (ctx 126000, port 8000, loopback only)
-- [ ] `scripts/install-pi-provider.sh`
-- [ ] Exit check: `podman logs ds4-server` shows the model loaded and the server listening
+### Stage 4 — start server, wire pi — `[completed]`
+- [x] Confirm Lemonade has no model loaded: `lemond` active but zero
+      `llama-server` processes, `USED_GTT` only 192 MB
+- [x] `scripts/start-ds4.sh` (ctx 126000, port 8000, loopback only)
+- [x] `scripts/install-pi-provider.sh` — backed up to `models.json.bak-20261119-053210`,
+      `aiand` and `lemonade` preserved, `ds4` added
+- [x] Exit check: `podman logs ds4-server` shows the model loaded and
+      `listening on http://0.0.0.0:8000`
+- Server picked the ROCm backend on its own: `ROCm backend initialized on AMD
+  Radeon 8060S Graphics (sm_115)`. No `--rocm` flag needed, same as the cockpit.
+- Load numbers from the log: 80.76 GiB of tensor spans prepared in 13.972 s;
+  planned memory 83.69 GiB = resident 80.76 + KV 1.97 + buffers 0.96;
+  `ctx=126000 prefill_cap=4096`. After load: `USED_GTT` 90,235 MB,
+  `FREE_GTT` 22,405 MB.
 
-### Stage 5 — verification — `[not_started]`
-- [ ] `scripts/verify-ds4.sh`: `/v1/models` lists `deepseek-v4-flash`, chat completion returns text
-- [ ] `pi` runs one turn with `ds4/deepseek-v4-flash` and a tool call succeeds
-- [ ] Record first-token latency and tokens per second
+### Stage 5 — verification — `[completed]`
+- [x] `scripts/verify-ds4.sh`: `/v1/models` returns `deepseek-v4-flash` and
+      `deepseek-v4-pro`; a chat completion returns `server ok` with
+      `finish_reason: stop` and reasoning enabled
+- [x] Streaming: first token 0.82 s, first visible answer token 32.11 s
+      (the model thinks before answering), decode 87.0 chars/s
+- [x] `pi --list-models ds4` shows `deepseek-v4-flash`, 126K context,
+      65.5K max output, thinking yes
+- [x] `pi -p` with the bash tool ran `uname -s` and answered `Linux`
+- [x] `pi -p` with write then read created `note.txt` and read it back
+- Thinking is on by default and dominates latency. `--thinking off` in pi
+  makes a short turn finish in a few seconds instead of ~30 s.
 
 ## Decisions
 
