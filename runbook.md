@@ -1,0 +1,155 @@
+# Runbook: DeepSeek V4 Flash on this machine
+
+Plain steps. Run them from this folder.
+
+This follows the AMD playbook
+`https://developer.amd.com/playbooks/deepseek-v4-flash-ds4/`, but with scripts
+instead of the `ai-toolbox-cockpit` menu.
+
+## What you get
+
+A local model server at `http://127.0.0.1:8000/v1`. It speaks the OpenAI API.
+The `pi` coding agent can use it as provider `ds4`.
+
+The model is DeepSeek V4 Flash, IQ2_XXS imatrix, 80.76 GiB, in `~/ds4`.
+
+## One-time setup
+
+### 1. Download the model
+
+```
+scripts/pull-model.sh
+```
+
+Takes hours on a normal home link. Safe to re-run: it resumes.
+
+### 2. Pull the image and make the toolbox
+
+```
+scripts/create-toolbox.sh
+```
+
+Pulls about 1.3 GiB. The toolbox is only for interactive use, for example
+`distrobox enter ds4-rocm-10.0 -- ds4 --help`.
+
+### 3. Raise the GPU shared memory, then reboot
+
+The GPU shares system RAM with the CPU. The model needs a bigger share.
+
+```
+sudo amd-ttm --set 110
+```
+
+The tool writes `/etc/modprobe.d/ttm.conf`, rebuilds the initramfs, then asks
+if it should reboot. Say yes.
+
+After the reboot, check it worked:
+
+```
+amd-ttm
+```
+
+It must print `110.00 GB`. If it prints `100.50 GB`, the change did not apply.
+
+Why 110: the playbook's minimum for this model at 126k context. It leaves
+15.12 GiB for the operating system.
+
+### 4. Add the provider to pi
+
+```
+scripts/install-pi-provider.sh
+```
+
+It backs up `~/.pi/agent/models.json` first, then adds the `ds4` provider.
+Other providers are left alone.
+
+## Daily use
+
+### Start the server
+
+```
+scripts/start-ds4.sh
+```
+
+It runs detached. Loading 80.76 GiB takes a few minutes. Watch it:
+
+```
+podman logs -f ds4-server
+```
+
+### Check it works
+
+```
+scripts/verify-ds4.sh
+```
+
+### Stop the server
+
+```
+scripts/stop-ds4.sh
+```
+
+### Use it from pi
+
+Start `pi`, run `/model`, pick `ds4/deepseek-v4-flash`.
+
+## Settings you can change
+
+`scripts/start-ds4.sh` reads these environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CTX` | 126000 | context window in tokens |
+| `PORT` | 8000 | port on loopback |
+| `KV_CACHE` | 0 | set to 1 to keep the KV cache on disk |
+| `MODELS_DIR` | `~/ds4` | where the GGUF lives |
+
+Example: `CTX=65536 scripts/start-ds4.sh`
+
+If you change `CTX`, also change `contextWindow` in
+`pi/models.ds4.json` to the same number, then re-run
+`scripts/install-pi-provider.sh`.
+
+## When something goes wrong
+
+**Out of memory while loading.** Lower `CTX`. Or raise the shared memory pool
+with `sudo amd-ttm --set 105` and reboot. Or stop other programs that use the GPU.
+
+**Port 8000 is taken.** Use another port: `PORT=8010 scripts/start-ds4.sh`.
+Then change `baseUrl` in `pi/models.ds4.json` to match.
+
+**`podman logs` says the GPU is missing.** Check that `rocminfo` on the host
+lists `gfx1151`. If it does not, the container cannot see the GPU either.
+
+**Lemonade is using the memory.** The Lemonade server (`lemond.service`) shares
+the same memory pool. Unload its model before starting ds4, or stop it with
+`sudo systemctl stop lemond`.
+
+**A second server is already running.** `ai-toolbox-cockpit` Server Mode starts
+its own container named `ds4-cockpit-server` on the same port. Use one or the
+other, not both.
+
+## Files in this folder
+
+| Path | Purpose |
+|---|---|
+| `TODO.md` | plan, stages, current status |
+| `runbook.md` | this file |
+| `scripts/pull-model.sh` | resumable model download |
+| `scripts/create-toolbox.sh` | pull image, create distrobox toolbox |
+| `scripts/start-ds4.sh` | start the server detached |
+| `scripts/stop-ds4.sh` | stop the server |
+| `scripts/verify-ds4.sh` | prove the endpoint answers |
+| `scripts/install-pi-provider.sh` | merge the provider into pi config |
+| `pi/models.ds4.json` | the pi provider block |
+
+## Where the commands came from
+
+`scripts/start-ds4.sh` holds the same `podman run` line that
+`ai-toolbox-cockpit` builds in Server Mode. The command lines and flags were
+read from its source, not guessed:
+
+- `backends/ds4/server_runner.py` — `build_server_cmd`, the container and `ds4-server` flags
+- `runtime/toolboxes.py` — `upgrade_groups_for_podman`, `--group-add keep-groups`
+- `assets/toolboxes.json` — the image name and the `amd-rocm` runtime profile
+- `assets/models.json` — the model repo and file name

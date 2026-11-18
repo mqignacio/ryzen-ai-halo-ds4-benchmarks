@@ -1,0 +1,14 @@
+# Model weights live outside the repo (80.76 GiB in ~/ds4). Never commit them.
+*.gguf
+*.incomplete
+
+# Backups made before editing live config
+*.bak
+*.bak-*
+
+# Logs
+*.log
+logs/
+
+# Local scratch
+.tmp/
