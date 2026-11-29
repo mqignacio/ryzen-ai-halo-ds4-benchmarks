@@ -117,11 +117,19 @@ Flash is deferred — it has no model of comparable size to V4 Flash (stage 8).
       one already running
 - [x] Update runbook, commit
 
-### Stage 7 — GLM 5.3 Flash Q2 — `[in_progress]`
-- [ ] Download 89.88 GiB (`glm53-q2`)
-- [ ] Stop the V4 Flash server, start GLM resident at ctx 32768 with `--mtp`
-- [ ] Fallback if out of memory: `SSD_STREAMING=1 CTX=4096`
-- [ ] Record the model id from `/v1/models`, run `verify-ds4.sh`, run a pi tool test
+### Stage 7 — GLM 5.3 Flash Q2 — `[completed]`
+- [x] Downloaded 89.88 GiB, exact size 96,505,816,384 bytes, GGUF magic
+- [x] Started **resident** at ctx 32768 with `--mtp` — no fallback to streaming needed
+- [x] Load: 89.87 GiB of tensor spans in 15.5 s. Planned memory 93.21 GiB
+      = resident 89.87 + KV 0.37 + buffers 2.98. `USED_GTT` 96,232 MB of
+      112,640 MB. GLM uses a compact DSA KV cache, so KV is only 0.37 GiB.
+- [x] `/v1/models` offers three ids: `glm-5.3-flash`, `glm-5.3-flash-chat`
+      (no thinking), `glm-5.3-flash-reasoner` (thinking). All answered 17*23=391.
+- [x] `verify-ds4.sh`: `server ok`, `finish_reason: stop`
+- [x] pi: bash tool ran `uname -s`; write+read created and read back `note.txt`;
+      a FizzBuzz task wrote `fizz.py`, ran it, and its quoted output matched the
+      real run. It also ran `git init` and committed on its own, following the
+      global agent instructions.
 
 ### Stage 8 — DeepSeek V4.1 Flash 1017 — `[deferred out of this session]`
 Dropped by the human on 2026-11-29: there is no V4.1 Flash model of comparable
@@ -142,10 +150,13 @@ repos. Revisit only after GLM is judged, and pick one checkpoint deliberately.
 - [ ] Record load time and decode speed; check that Engram reads on btrfs keep up
 - [ ] `verify-ds4.sh` and a pi tool test
 
-### Stage 9 — pi wiring and results — `[not_started]`
-- [ ] Add the model id GLM reports to `pi/models.ds4.json`
-- [ ] Runbook: which profile is loaded, how to switch
-- [ ] Results table comparing the models that were actually run
+### Stage 9 — pi wiring and results — `[completed]`
+- [x] `pi/models.ds4.json` now carries four ids: `deepseek-v4-flash` plus the
+      three GLM ids. `glm-5.3-flash-chat` is marked `reasoning: false`.
+- [x] `scripts/bench-ds4.sh` measures decode speed from the server's own usage
+      block. Two bugs fixed: a missing `/v1` in the base URL, and a decode window
+      that started at the first *answer* token, which divided all tokens
+      (reasoning included) by part of the time.
 
 ## Decisions
 
@@ -165,6 +176,26 @@ repos. Revisit only after GLM is judged, and pick one checkpoint deliberately.
 - **"Latest V4.1 Flash" is the 1017 build**, taken from the `antirez` repo because
   `docs/MODELS.md` names that exact filename.
 
+## Results (measured 2026-11-29)
+
+Decode speed is completion tokens divided by the window from the first token of
+any kind, so reasoning time counts. GLM numbers are the mean of 3 runs, V4 Flash
+is 1 run. Same prompt and same 629-character answer for both.
+
+| Model | Resident | Planned memory | First token | First answer | Decode |
+|---|---|---|---|---|---|
+| DeepSeek V4 Flash, ctx 126000 | 80.76 GiB | 83.69 GiB | 0.78 s | 16.57 s | 14.7 tok/s |
+| GLM 5.3 Flash, ctx 32768, `--mtp` | 89.87 GiB | 93.21 GiB | 1.09 s | 2.46 s | 15.1 tok/s |
+
+What the numbers say:
+
+- **Decode speed is nearly the same** (15.1 vs 14.7 tok/s, about 3%).
+- **GLM answers far sooner** because it thinks for ~2.5 s where V4 Flash thinks
+  for ~16.5 s. It also used 174 output tokens against V4 Flash's 388 for the
+  same task.
+- **`--mtp` is worth keeping on.** 15.07 tok/s with it, 13.77 without, 3 runs
+  each, so about **+9.4%**.
+
 ## Out of scope
 
 - Multi-node clustering (needs two Halo devices).
@@ -172,3 +203,4 @@ repos. Revisit only after GLM is judged, and pick one checkpoint deliberately.
 - MTP speculative decoding and DSpark support weights.
 - KV cache disk offload (script supports it via `KV_CACHE=1`, off by default).
 - HuggingFace chat-ui web front end.
+- DeepSeek V4.1 Flash: no model of comparable size exists (smallest is 340.60 GiB).

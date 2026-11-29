@@ -154,20 +154,45 @@ Thinking is on by default. The model reasons for a while before it writes an
 answer, which makes a short turn feel slow. For quick work add
 `--thinking off` to `pi`, or press the thinking key in the pi interface.
 
-## Measured on this machine (2026-11-19)
+## Measured on this machine
+
+Decode speed is completion tokens divided by the window from the first token of
+any kind, so thinking time counts. Same prompt for both, same 629-character
+answer.
+
+| Model | Memory planned | First token | First answer | Decode |
+|---|---|---|---|---|
+| DeepSeek V4 Flash, ctx 126000 | 83.69 GiB | 0.78 s | 16.57 s | 14.7 tok/s |
+| GLM 5.3 Flash, ctx 32768, `--mtp` | 93.21 GiB | 1.09 s | 2.46 s | 15.1 tok/s |
+
+Both fit the 110 GiB pool. Decode speed is about the same. GLM reaches an answer
+much sooner because it thinks for about 2.5 s where V4 Flash thinks for about
+16.5 s.
+
+`--mtp` on GLM is worth keeping: 15.07 tok/s with it against 13.77 without, three
+runs each, about 9% faster.
+
+Model ids the server offers:
+
+| Profile | Ids |
+|---|---|
+| `v4-flash` | `deepseek-v4-flash`, `deepseek-v4-pro` |
+| `glm53-q2` | `glm-5.3-flash`, `glm-5.3-flash-chat`, `glm-5.3-flash-reasoner` |
+
+`glm-5.3-flash-chat` answers without thinking. The other two think.
+
+Earlier measurements from the first setup, kept for reference:
 
 | Measurement | Value |
 |---|---|
-| Model load | 80.76 GiB of tensors prepared in 13.97 s |
-| Planned memory | 83.69 GiB = resident 80.76 + KV 1.97 + buffers 0.96 |
-| GPU memory used after load | 90,235 MB of a 112,640 MB pool |
-| First token | 0.82 s |
-| First visible answer token | 32.11 s with thinking on |
-| Decode speed | 87.0 chars/s |
-| Short pi turn with `--thinking off` | a few seconds |
+| V4 Flash model load | 80.76 GiB of tensors prepared in 13.97 s |
+| GLM model load | 89.87 GiB of tensors prepared in 15.5 s |
 
-`/v1/models` lists two ids, `deepseek-v4-flash` and `deepseek-v4-pro`. This
-setup serves the Flash weights; the client config uses `deepseek-v4-flash`.
+To measure the model that is loaded now:
+
+```
+scripts/bench-ds4.sh
+```
 
 ## Settings you can change
 
@@ -220,10 +245,12 @@ other, not both.
 | `runbook.md` | this file |
 | `scripts/pull-model.sh` | resumable model download |
 | `scripts/download-status.sh` | is a download running, done, or stopped |
+| `scripts/models.sh` | model profiles: repo, size, ctx, flags |
 | `scripts/create-toolbox.sh` | pull image, create distrobox toolbox |
 | `scripts/start-ds4.sh` | start the server detached |
 | `scripts/stop-ds4.sh` | stop the server |
 | `scripts/verify-ds4.sh` | prove the endpoint answers |
+| `scripts/bench-ds4.sh` | decode speed of the loaded model |
 | `scripts/install-pi-provider.sh` | merge the provider into pi config |
 | `pi/models.ds4.json` | the pi provider block |
 
