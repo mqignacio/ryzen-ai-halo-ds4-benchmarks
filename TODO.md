@@ -106,8 +106,8 @@ source at
 
 ## Stages 6-9 — two more models (2026-11-19)
 
-Chosen by the human: both models, GLM first (D1-A); start the V4.1 download only
-after GLM is judged (D2-B); add every working model id to pi (D3-A).
+Chosen by the human: GLM 5.3 Flash in this session (D1 revised). DeepSeek V4.1
+Flash is deferred — it has no model of comparable size to V4 Flash (stage 8).
 
 ### Stage 6 — model profiles — `[completed]`
 - [x] `scripts/models.sh`: one profile per GGUF (repo, exact bytes, ctx, streaming, mtp)
@@ -123,16 +123,29 @@ after GLM is judged (D2-B); add every working model id to pi (D3-A).
 - [ ] Fallback if out of memory: `SSD_STREAMING=1 CTX=4096`
 - [ ] Record the model id from `/v1/models`, run `verify-ds4.sh`, run a pi tool test
 
-### Stage 8 — DeepSeek V4.1 Flash 1017 — `[not_started, blocked on the stage 7 verdict]`
+### Stage 8 — DeepSeek V4.1 Flash 1017 — `[deferred out of this session]`
+Dropped by the human on 2026-11-29: there is no V4.1 Flash model of comparable
+size to V4 Flash. Every main V4.1 Flash GGUF is 340.60 GiB (V4 Flash is
+80.76 GiB), and the three Q2 candidates are distinct checkpoints, not
+duplicates:
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `antirez/…-1017-IQ2_XXS-Q2_K-imatrix.gguf` | 365,713,686,528 | `5296e85f…` |
+| `antirez/…-Flash-Q2.gguf` | 365,713,686,528 | `1ce6a8f8…` |
+| `kyuz0/…-1017-Q2.gguf` | 365,713,686,528 | `53656290…` |
+
+Only the non-1017 `DeepSeek-V4.1-Flash-Q2.gguf` is byte-identical across the two
+repos. Revisit only after GLM is judged, and pick one checkpoint deliberately.
 - [ ] Download 340.60 GiB (`ds41f-q2`), ~12-14 h
 - [ ] Start with `--ssd-streaming --ctx 4096`, then try 32768
 - [ ] Record load time and decode speed; check that Engram reads on btrfs keep up
 - [ ] `verify-ds4.sh` and a pi tool test
 
 ### Stage 9 — pi wiring and results — `[not_started]`
-- [ ] Add every working model id to `pi/models.ds4.json`
+- [ ] Add the model id GLM reports to `pi/models.ds4.json`
 - [ ] Runbook: which profile is loaded, how to switch
-- [ ] Results table comparing the three models
+- [ ] Results table comparing the models that were actually run
 
 ## Decisions
 
