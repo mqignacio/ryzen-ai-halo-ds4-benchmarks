@@ -46,10 +46,17 @@ CTX="${CTX:-$MODEL_CTX}"
 SSD_STREAMING="${SSD_STREAMING:-$MODEL_SSD}"
 SSD_EXPERTS="${SSD_EXPERTS:-$MODEL_SSD_EXPERTS}"
 MTP="${MTP:-$MODEL_MTP}"
+PREFILL_CHUNK="${PREFILL_CHUNK:-$MODEL_PREFILL_CHUNK}"
+VISION="${VISION:-0}"
 
 echo "Profile: $PROFILE"
 echo "  $MODEL_NOTE"
 echo
+
+if [[ "$VISION" == "1" && -z "$MODEL_VISION_FILE" ]]; then
+  echo "ERROR: profile '$PROFILE' has no vision encoder. Set VISION=0 or pick another profile." >&2
+  exit 1
+fi
 
 if [[ ! -f "$MODELS_DIR/$MODEL_FILE" ]]; then
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -58,6 +65,17 @@ if [[ ! -f "$MODELS_DIR/$MODEL_FILE" ]]; then
   else
     echo "ERROR: model not found: $MODELS_DIR/$MODEL_FILE" >&2
     echo "Run: scripts/pull-model.sh $PROFILE" >&2
+    exit 1
+  fi
+fi
+
+if [[ "$VISION" == "1" && ! -f "$MODELS_DIR/$MODEL_VISION_FILE" ]]; then
+  if [[ "$DRY_RUN" == "1" ]]; then
+    echo "WARN: vision encoder not downloaded yet: $MODELS_DIR/$MODEL_VISION_FILE"
+    echo
+  else
+    echo "ERROR: vision encoder not found: $MODELS_DIR/$MODEL_VISION_FILE" >&2
+    echo "Run: scripts/pull-model.sh $PROFILE --vision" >&2
     exit 1
   fi
 fi
@@ -119,6 +137,14 @@ if [[ "$MTP" == "1" ]]; then
   ARGS+=(--mtp)
 fi
 
+if [[ -n "$PREFILL_CHUNK" ]]; then
+  ARGS+=(--prefill-chunk "$PREFILL_CHUNK")
+fi
+
+if [[ "$VISION" == "1" ]]; then
+  ARGS+=(--vision "/models/$MODEL_VISION_FILE")
+fi
+
 if [[ "$KV_CACHE" == "1" ]]; then
   ARGS+=(--kv-disk-dir /var/cache/ds4-kv --kv-disk-space-mb "$KV_MB")
 fi
@@ -128,6 +154,8 @@ echo "  ctx     : $CTX"
 echo "  port    : 127.0.0.1:$PORT"
 echo "  stream  : $([[ "$SSD_STREAMING" == "1" ]] && echo "ssd streaming${SSD_EXPERTS:+ (experts $SSD_EXPERTS)}" || echo "resident")"
 echo "  mtp     : $([[ "$MTP" == "1" ]] && echo "on" || echo "off")"
+echo "  prefill : ${PREFILL_CHUNK:-server default}"
+echo "  vision  : $([[ "$VISION" == "1" ]] && echo "on ($MODEL_VISION_FILE)" || echo "off")"
 echo "  kv disk : $([[ "$KV_CACHE" == "1" ]] && echo "on at $KV_DIR (${KV_MB} MB)" || echo "off")"
 echo
 
