@@ -18,10 +18,22 @@ The model is DeepSeek V4 Flash, IQ2_XXS imatrix, 80.76 GiB, in `~/ds4`.
 ### 1. Download the model
 
 ```
-scripts/pull-model.sh
+scripts/pull-model.sh v4-flash
 ```
 
 Takes hours on a normal home link. Safe to re-run: it resumes.
+
+There are three model profiles. List them with:
+
+```
+scripts/pull-model.sh --list
+```
+
+| Profile | Size | What it is |
+|---|---|---|
+| `v4-flash` | 80.76 GiB | DeepSeek V4 Flash 0731, runs resident |
+| `glm53-q2` | 89.88 GiB | GLM 5.3 Flash Q2, runs resident, embedded MTP |
+| `ds41f-q2` | 340.60 GiB | DeepSeek V4.1 Flash 1017, needs SSD streaming |
 
 ### 2. Pull the image and make the toolbox
 
@@ -68,13 +80,26 @@ Other providers are left alone.
 ### Start the server
 
 ```
-scripts/start-ds4.sh
+scripts/start-ds4.sh v4-flash
 ```
 
-It runs detached. Loading 80.76 GiB takes a few minutes. Watch it:
+It runs detached. Loading the model takes a few minutes. Watch it:
 
 ```
 podman logs -f ds4-server
+```
+
+Only one model can run at a time. Stop the old one first:
+
+```
+scripts/stop-ds4.sh
+scripts/start-ds4.sh glm53-q2
+```
+
+To see the exact command without running it:
+
+```
+DRY_RUN=1 scripts/start-ds4.sh glm53-q2
 ```
 
 ### Check it works
@@ -124,12 +149,15 @@ setup serves the Flash weights; the client config uses `deepseek-v4-flash`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CTX` | 126000 | context window in tokens |
+| `CTX` | from the profile | context window in tokens |
 | `PORT` | 8000 | port on loopback |
+| `SSD_STREAMING` | from the profile | 1 forces SSD streaming |
+| `SSD_EXPERTS` | empty (automatic) | expert cache budget, e.g. `32GB` |
+| `MTP` | from the profile | 1 turns on speculative decoding |
 | `KV_CACHE` | 0 | set to 1 to keep the KV cache on disk |
-| `MODELS_DIR` | `~/ds4` | where the GGUF lives |
+| `MODELS_DIR` | `~/ds4` | where the GGUFs live |
 
-Example: `CTX=65536 scripts/start-ds4.sh`
+Example: `CTX=65536 scripts/start-ds4.sh v4-flash`
 
 If you change `CTX`, also change `contextWindow` in
 `pi/models.ds4.json` to the same number, then re-run

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the ds4 inference server for DeepSeek V4 Flash, detached.
+# Start the ds4 inference server for one model profile, detached.
 #
 # This is the authoritative server command. It is the same `podman run` line
 # ai-toolbox-cockpit builds for Server Mode (build_server_cmd in
@@ -8,37 +8,70 @@
 #
 # Endpoint: http://127.0.0.1:8000/v1  (OpenAI compatible)
 #
-# Usage: scripts/start-ds4.sh
-# Env:   CTX (default 126000), PORT (default 8000), KV_CACHE=1 to enable
-#        KV cache disk offload, MODELS_DIR (default ~/ds4)
+# Usage: scripts/start-ds4.sh <profile>
+#        scripts/start-ds4.sh --list
+#        DRY_RUN=1 scripts/start-ds4.sh glm53-q2     print the command only
+# Profiles are defined in scripts/models.sh.
+# Env overrides: CTX, PORT, KV_CACHE=1, SSD_STREAMING=0|1, SSD_EXPERTS,
+#                MTP=0|1, MODELS_DIR
 
 set -euo pipefail
 
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/models.sh
+source "$REPO_DIR/scripts/models.sh"
+
+if [[ "${1:-}" == "--list" || -z "${1:-}" ]]; then
+  echo "Usage: scripts/start-ds4.sh <profile>"
+  echo "Profiles:"
+  list_model_profiles
+  [[ -z "${1:-}" ]] && exit 1
+  exit 0
+fi
+
+PROFILE="$1"
+load_model_profile "$PROFILE"
+
 IMAGE="${IMAGE:-docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0}"
 CONTAINER="${CONTAINER:-ds4-server}"
-MODEL_FILE="${MODEL_FILE:-DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-0731.gguf}"
 MODELS_DIR="${MODELS_DIR:-$HOME/ds4}"
-CTX="${CTX:-126000}"
 PORT="${PORT:-8000}"
 KV_CACHE="${KV_CACHE:-0}"
 KV_DIR="${KV_DIR:-$HOME/.cache/ds4-kv}"
 KV_MB="${KV_MB:-32768}"
+DRY_RUN="${DRY_RUN:-0}"
+
+# Profile defaults, each overridable from the environment.
+CTX="${CTX:-$MODEL_CTX}"
+SSD_STREAMING="${SSD_STREAMING:-$MODEL_SSD}"
+SSD_EXPERTS="${SSD_EXPERTS:-$MODEL_SSD_EXPERTS}"
+MTP="${MTP:-$MODEL_MTP}"
+
+echo "Profile: $PROFILE"
+echo "  $MODEL_NOTE"
+echo
 
 if [[ ! -f "$MODELS_DIR/$MODEL_FILE" ]]; then
-  echo "ERROR: model not found: $MODELS_DIR/$MODEL_FILE" >&2
-  echo "Run scripts/pull-model.sh first." >&2
-  exit 1
+  if [[ "$DRY_RUN" == "1" ]]; then
+    echo "WARN: model not downloaded yet: $MODELS_DIR/$MODEL_FILE"
+    echo
+  else
+    echo "ERROR: model not found: $MODELS_DIR/$MODEL_FILE" >&2
+    echo "Run: scripts/pull-model.sh $PROFILE" >&2
+    exit 1
+  fi
 fi
 
-if podman container exists "$CONTAINER" 2>/dev/null; then
-  echo "ERROR: container $CONTAINER already exists. Run scripts/stop-ds4.sh first." >&2
-  exit 1
-fi
-
-# Refuse to start when something else already listens on the port.
-if ss -tln 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${PORT}$"; then
-  echo "ERROR: port $PORT is already in use. Pick another with PORT=<n>." >&2
-  exit 1
+if [[ "$DRY_RUN" != "1" ]]; then
+  if podman container exists "$CONTAINER" 2>/dev/null; then
+    echo "ERROR: container $CONTAINER already exists. Run scripts/stop-ds4.sh first." >&2
+    exit 1
+  fi
+  # Refuse to start when something else already listens on the port.
+  if ss -tln 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${PORT}$"; then
+    echo "ERROR: port $PORT is already in use. Pick another with PORT=<n>." >&2
+    exit 1
+  fi
 fi
 
 ARGS=(
@@ -75,18 +108,39 @@ ARGS+=(
   --port "$PORT"
 )
 
+if [[ "$SSD_STREAMING" == "1" ]]; then
+  ARGS+=(--ssd-streaming)
+  if [[ -n "$SSD_EXPERTS" ]]; then
+    ARGS+=(--ssd-streaming-cache-experts "$SSD_EXPERTS")
+  fi
+fi
+
+if [[ "$MTP" == "1" ]]; then
+  ARGS+=(--mtp)
+fi
+
 if [[ "$KV_CACHE" == "1" ]]; then
   ARGS+=(--kv-disk-dir /var/cache/ds4-kv --kv-disk-space-mb "$KV_MB")
 fi
 
-echo "Starting $CONTAINER"
-echo "  model : $MODEL_FILE"
-echo "  ctx   : $CTX"
-echo "  port  : 127.0.0.1:$PORT"
-echo "  kv    : $([[ "$KV_CACHE" == "1" ]] && echo "disk cache at $KV_DIR (${KV_MB} MB)" || echo "off")"
+echo "  model   : $MODEL_FILE"
+echo "  ctx     : $CTX"
+echo "  port    : 127.0.0.1:$PORT"
+echo "  stream  : $([[ "$SSD_STREAMING" == "1" ]] && echo "ssd streaming${SSD_EXPERTS:+ (experts $SSD_EXPERTS)}" || echo "resident")"
+echo "  mtp     : $([[ "$MTP" == "1" ]] && echo "on" || echo "off")"
+echo "  kv disk : $([[ "$KV_CACHE" == "1" ]] && echo "on at $KV_DIR (${KV_MB} MB)" || echo "off")"
 echo
+
+if [[ "$DRY_RUN" == "1" ]]; then
+  echo "DRY RUN, command only:"
+  printf '%q ' podman "${ARGS[@]}"
+  echo
+  exit 0
+fi
+
 podman "${ARGS[@]}"
 
 echo "Container started. Follow the load with:"
 echo "  podman logs -f $CONTAINER"
-echo "Wait for the server to listen, then run scripts/verify-ds4.sh"
+echo "Wait for the server to listen, then run:"
+echo "  scripts/verify-ds4.sh"

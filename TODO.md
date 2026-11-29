@@ -104,6 +104,36 @@ source at
 - Thinking is on by default and dominates latency. `--thinking off` in pi
   makes a short turn finish in a few seconds instead of ~30 s.
 
+## Stages 6-9 — two more models (2026-11-19)
+
+Chosen by the human: both models, GLM first (D1-A); start the V4.1 download only
+after GLM is judged (D2-B); add every working model id to pi (D3-A).
+
+### Stage 6 — model profiles — `[completed]`
+- [x] `scripts/models.sh`: one profile per GGUF (repo, exact bytes, ctx, streaming, mtp)
+- [x] `pull-model.sh` and `start-ds4.sh` take `<profile>`, plus `--list`
+- [x] `start-ds4.sh` gained `DRY_RUN=1` and the `--ssd-streaming` / `--mtp` flags
+- [x] Dry-run all three profiles; the `v4-flash` command is byte-identical to the
+      one already running
+- [x] Update runbook, commit
+
+### Stage 7 — GLM 5.3 Flash Q2 — `[not_started]`
+- [ ] Download 89.88 GiB (`glm53-q2`)
+- [ ] Stop the V4 Flash server, start GLM resident at ctx 32768 with `--mtp`
+- [ ] Fallback if out of memory: `SSD_STREAMING=1 CTX=4096`
+- [ ] Record the model id from `/v1/models`, run `verify-ds4.sh`, run a pi tool test
+
+### Stage 8 — DeepSeek V4.1 Flash 1017 — `[not_started, blocked on the stage 7 verdict]`
+- [ ] Download 340.60 GiB (`ds41f-q2`), ~12-14 h
+- [ ] Start with `--ssd-streaming --ctx 4096`, then try 32768
+- [ ] Record load time and decode speed; check that Engram reads on btrfs keep up
+- [ ] `verify-ds4.sh` and a pi tool test
+
+### Stage 9 — pi wiring and results — `[not_started]`
+- [ ] Add every working model id to `pi/models.ds4.json`
+- [ ] Runbook: which profile is loaded, how to switch
+- [ ] Results table comparing the three models
+
 ## Decisions
 
 - **Scripts instead of the cockpit menu.** Same commands, reproducible, reviewable.
@@ -115,6 +145,12 @@ source at
 - **Web UI skipped.** `pi` plus the existing local tools are enough.
 - **Port 8000 bound to loopback only** (`-p 127.0.0.1:8000:8000`), so the server
   is not exposed on the network.
+- **One model loaded at a time.** One 110 GiB pool, one container name, one port.
+  The scripts stop the old server before starting another.
+- **Resident before streaming.** The upstream docs say resident is faster, so a
+  model that fits runs resident; SSD streaming is the fallback.
+- **"Latest V4.1 Flash" is the 1017 build**, taken from the `antirez` repo because
+  `docs/MODELS.md` names that exact filename.
 
 ## Out of scope
 

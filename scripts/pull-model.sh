@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
-# Download the DeepSeek V4 Flash IQ2_XXS imatrix GGUF from Hugging Face.
+# Download a model GGUF for the ds4 server.
 #
 # Safe to re-run: hf download skips a finished file and resumes a partial one.
-# The file is 86,720,111,488 bytes (80.76 GiB) and lands in ~/ds4.
+# The finished file's exact byte count is checked against the profile.
 #
-# Usage: scripts/pull-model.sh
+# Usage: scripts/pull-model.sh <profile>
+#        scripts/pull-model.sh --list
+# Profiles are defined in scripts/models.sh.
 
 set -euo pipefail
 
-MODEL_REPO="${MODEL_REPO:-antirez/deepseek-v4-gguf}"
-MODEL_FILE="${MODEL_FILE:-DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-0731.gguf}"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/models.sh
+source "$REPO_DIR/scripts/models.sh"
+
 MODELS_DIR="${MODELS_DIR:-$HOME/ds4}"
-EXPECTED_BYTES=86720111488
+
+if [[ "${1:-}" == "--list" || -z "${1:-}" ]]; then
+  echo "Usage: scripts/pull-model.sh <profile>"
+  echo "Profiles:"
+  list_model_profiles
+  [[ -z "${1:-}" ]] && exit 1
+  exit 0
+fi
+
+PROFILE="$1"
+load_model_profile "$PROFILE"
 
 # ai-toolbox-cockpit ships the hf CLI in its own venv; it is not on PATH.
 HF_BIN="$HOME/.local/share/pipx/venvs/ai-toolbox-cockpit/bin/hf"
@@ -25,17 +39,28 @@ fi
 
 mkdir -p "$MODELS_DIR"
 
+echo "Profile  : $PROFILE"
 echo "Repo     : $MODEL_REPO"
 echo "File     : $MODEL_FILE"
 echo "Target   : $MODELS_DIR"
-echo "Expected : $EXPECTED_BYTES bytes (80.76 GiB)"
+echo "Expected : $MODEL_BYTES bytes ($(python3 -c "print(f'{$MODEL_BYTES/1024**3:.2f} GiB')"))"
 echo
+
+# Free space check before starting a long download.
+NEED_KB=$(( MODEL_BYTES / 1024 ))
+if [[ ! -f "$MODELS_DIR/$MODEL_FILE" ]]; then
+  AVAIL_KB=$(df -Pk "$MODELS_DIR" | awk 'NR==2 {print $4}')
+  if (( AVAIL_KB < NEED_KB )); then
+    echo "ERROR: not enough space in $MODELS_DIR. Need $((NEED_KB/1024/1024)) GiB, have $((AVAIL_KB/1024/1024)) GiB." >&2
+    exit 1
+  fi
+fi
 
 "$HF_BIN" download "$MODEL_REPO" "$MODEL_FILE" --local-dir "$MODELS_DIR"
 
 ACTUAL=$(stat -c %s "$MODELS_DIR/$MODEL_FILE")
-if [[ "$ACTUAL" -ne "$EXPECTED_BYTES" ]]; then
-  echo "FAIL: size is $ACTUAL bytes, expected $EXPECTED_BYTES." >&2
+if [[ "$ACTUAL" -ne "$MODEL_BYTES" ]]; then
+  echo "FAIL: size is $ACTUAL bytes, expected $MODEL_BYTES." >&2
   exit 1
 fi
 echo "OK: $MODELS_DIR/$MODEL_FILE is $ACTUAL bytes."
