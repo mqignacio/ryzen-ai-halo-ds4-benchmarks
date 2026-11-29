@@ -59,25 +59,75 @@ One model runs at a time. One container name, one port. Always
 
 ## Dimension 1 — maximum usable context window
 
-"Maximum context" means the largest `--ctx` that both loads and still works. A
-server that accepts a huge context and then loses the needle is not a result.
+**The question this answers:** at how many tokens can each model actually be
+used on this machine, right now, with 125.12 GiB of RAM and a 110 GiB GPU
+shared pool? The answer is one number per model. It is not the model's
+architectural maximum and it is not what the spec sheet claims.
 
-1. Probe upward in this order: 8192, 16384, 32768, 65536, 98304, 126000, 131072,
-   196608, 262144. Stop at the first failure, then bisect once between the last
-   pass and the first failure.
-2. For each ctx: start the server, wait for `/v1/models`, then run a
-   needle-in-haystack test. Filler text of roughly the target length with a
-   random six-digit code planted at about 90% depth. Ask for the code only.
-3. A ctx **passes** only if the server loads **and** the needle is returned
-   exactly.
-4. Record for each attempt: `ctx`, load time, planned memory from
-   `podman logs`, `USED_GTT` from `amd-smi`, needle result, and the failure mode
-   if any (OOM at load, refusal, wrong answer, timeout).
-5. Also record the context the server advertises in `/v1/models`.
+Three separate numbers exist and they must not be confused:
 
-Cost warning: long-context prefills are slow, especially on ROCm. Budget real
-time for this dimension and run it before the others so a long run cannot eat
-the whole session.
+| Number | Where it comes from | What it means |
+|---|---|---|
+| Architectural max | the GGUF / server log (`GLM session ctx=... (model max=1048576)`) | what the model was trained for |
+| Advertised ctx | `GET /v1/models` -> `context_length` | what this server was started with |
+| **Usable local max** | this dimension | **the largest ctx that loads and still answers correctly here** |
+
+The deliverable is the third one. Report the other two beside it so the gap is
+visible.
+
+### Procedure
+
+1. **Measure prefill throughput first**, with one ~8k-token prompt. Long prefills
+   are slow on ROCm and this number decides how far up the ladder you can afford
+   to go. Record it.
+2. **Probe upward:** 8192, 16384, 32768, 65536, 98304, 126000, 131072, 196608,
+   262144, 393216, 524288, then the architectural max. Stop at the first
+   failure and bisect once between the last pass and that failure, to within 16k.
+3. **Fill the window, do not just set it.** The needle test must use filler that
+   reaches at least 95% of the requested ctx, confirmed by `prompt_tokens` in the
+   response `usage` block. A 5k prompt sent to a server started with `--ctx
+   262144` proves nothing about 262144. Record the achieved `prompt_tokens` for
+   every attempt.
+4. **The needle** is a random six-digit code planted at about 90% depth in the
+   filler. Ask for the code only, `max_tokens` 32, thinking off.
+5. **A ctx passes only if** the server loads, the prefill completes, and the code
+   comes back exactly. Loading is not passing.
+6. **Record per attempt:** requested ctx, achieved `prompt_tokens`, load time,
+   planned memory from `podman logs`, `USED_GTT` and `FREE_GTT` from `amd-smi`,
+   prefill seconds, needle answer, pass or fail, and the failure mode (OOM at
+   load, allocation refused, wrong answer, timeout).
+
+### Time budget
+
+This dimension can run for hours if left unguarded. Estimate the cost of each
+rung from the measured prefill rate before starting it, and give each model a
+budget of about 90 minutes. If the budget runs out:
+
+- Report the largest ctx that **passed**, not the largest that was attempted.
+- State plainly that the ceiling found was **time, not memory**, and that a
+  larger ctx may still work.
+- Never round a partial probe up into a claim.
+
+### What to report per model
+
+One headline row per model:
+
+| Model | Usable local max | Architectural max | Advertised ctx | Memory at max | Prefill at max | First answer at max |
+|---|---|---|---|---|---|---|
+
+Then one line of plain English per model, for example: "GLM 5.3 Flash is usable
+up to about N tokens here; beyond that the load fails with X. At N the first
+answer takes about Y seconds because the prefill dominates."
+
+### The practical caveat to state in the report
+
+A context that loads is not automatically a context you want to sit in front of.
+Report time to first answer at the max ctx. If prefill at that size takes longer
+than a few minutes, say so, and say that the practical working context is lower
+than the usable maximum. Give both numbers: usable maximum, and the largest size
+that still answers in a tolerable time. Say what "tolerable" was taken to mean
+(for example, under 60 seconds to first answer).
+
 
 ## Dimension 2 — token output speed
 
@@ -148,6 +198,11 @@ the whole session.
 - [ ] Every summary number recomputed from `raw.jsonl` by a script that is committed
 - [ ] All three models loaded and answered at least once in every dimension
 - [ ] Context dimension reports both "loads" and "passes needle" separately
+- [ ] Context dimension gives one **usable local max** per model, with the
+      architectural max and advertised ctx beside it, and the achieved
+      `prompt_tokens` recorded for every attempt
+- [ ] If any model's probe stopped on the time budget, the report says the ceiling
+      was time, not memory, and does not round up
 - [ ] Vision dimension has a control result for every case
 - [ ] No subjective quality claim anywhere in the report
 - [ ] `git status` clean after the final commit
