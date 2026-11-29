@@ -117,7 +117,7 @@ after GLM is judged (D2-B); add every working model id to pi (D3-A).
       one already running
 - [x] Update runbook, commit
 
-### Stage 7 — GLM 5.3 Flash Q2 — `[not_started]`
+### Stage 7 — GLM 5.3 Flash Q2 — `[in_progress]`
 - [ ] Download 89.88 GiB (`glm53-q2`)
 - [ ] Stop the V4 Flash server, start GLM resident at ctx 32768 with `--mtp`
 - [ ] Fallback if out of memory: `SSD_STREAMING=1 CTX=4096`
