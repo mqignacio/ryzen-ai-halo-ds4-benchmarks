@@ -35,6 +35,32 @@ scripts/pull-model.sh --list
 | `glm53-q2` | 89.88 GiB | GLM 5.3 Flash Q2, runs resident, embedded MTP |
 | `ds41f-q2` | 340.60 GiB | DeepSeek V4.1 Flash 1017, needs SSD streaming |
 
+### Check whether a download is done
+
+```
+scripts/download-status.sh
+```
+
+One line, for example:
+
+```
+glm53-q2     RUNNING    17.75 / 89.88 GiB =  19.7%   avg  42.6 Mbit/s   eta  4.0 h
+```
+
+It ends with `DONE` when the file is complete and the byte count matches, or
+`STOPPED` when nothing is running and the file is unfinished.
+
+Two other ways to tell:
+
+- The final file only appears when the download is complete:
+  `ls -l ~/ds4/*.gguf`
+- The last line of the log says `OK: ... is <bytes> bytes`:
+  `tail -3 /tmp/<name>-download.log`
+
+The percentage sits still for minutes and then jumps. That is normal: `hf`
+stages chunks in its Xet cache and writes them in batches. Trust the average
+rate, not the percentage.
+
 ### 2. Pull the image and make the toolbox
 
 ```
@@ -193,6 +219,7 @@ other, not both.
 | `TODO.md` | plan, stages, current status |
 | `runbook.md` | this file |
 | `scripts/pull-model.sh` | resumable model download |
+| `scripts/download-status.sh` | is a download running, done, or stopped |
 | `scripts/create-toolbox.sh` | pull image, create distrobox toolbox |
 | `scripts/start-ds4.sh` | start the server detached |
 | `scripts/stop-ds4.sh` | stop the server |
