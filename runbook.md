@@ -38,17 +38,26 @@ scripts/pull-model.sh --list
 ### Check whether a download is done
 
 ```
-scripts/download-status.sh
+scripts/download-status.sh --benchmark
 ```
 
-One line, for example:
+It prints one row per file and ends with `ALL COMPLETE` or `INCOMPLETE` plus the
+size still to fetch:
 
 ```
-glm53-q2     RUNNING    17.75 / 89.88 GiB =  19.7%   avg  42.6 Mbit/s   eta  4.0 h
+  DONE     89.88 GiB                                glm53-q2           GLM-5.3-Flash-Q2.gguf
+  DONE      1.05 GiB                                glm53-q2 (vision)  GLM-5.3-Flash-Vision-Encoder.gguf
+  QUEUED   137.10 GiB                               qwen38-q2          Qwen3.8-Flash-Next-Q2.gguf
+  RUNNING    0.1/0.57 GiB 17.0% @48.4Mb/s eta  0.0h qwen38-q2 (vision) mmproj-Qwen3.8-Flash-Next-Q8_0.gguf
 ```
 
-It ends with `DONE` when the file is complete and the byte count matches, or
-`STOPPED` when nothing is running and the file is unfinished.
+States are `DONE`, `RUNNING`, `QUEUED`, `STOPPED`, and `BAD` (file present but
+the size is wrong). Only `DONE` is verified by exact byte count.
+
+Two numbers come from different places on purpose. The percentage comes from the
+`.incomplete` file and lags, because `hf` stages chunks and writes in batches.
+The speed comes from the network counter, because that is the rate bytes are
+actually arriving. Do not judge progress from the percentage alone.
 
 Two other ways to tell:
 

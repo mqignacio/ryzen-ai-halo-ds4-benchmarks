@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Pull everything the three-model benchmark needs, in a sensible order.
 #
-# Small encoders first so vision is ready early, then the two large models.
-# Every step is idempotent: hf download resumes and skips finished files, and
-# each file's exact byte count is checked by pull-model.sh.
+# Encoders first (2.5 GiB total) so vision is ready early, then the two large
+# models. Every step is idempotent: hf download resumes and skips finished
+# files, and each file's exact byte count is checked by pull-model.sh.
 #
 # Total: about 220 GiB, roughly 12 hours on a 45 Mbit/s link.
 #
 # Usage: scripts/pull-benchmark-set.sh
+# Check progress with: scripts/download-status.sh --benchmark
 
 set -euo pipefail
 
@@ -22,17 +23,19 @@ step() {
   echo "=============================================================="
 }
 
-# Vision encoders: 1.05 + 0.57 + 0.87 GiB.
+# Phase 1 - vision encoders, 1.05 + 0.57 + 0.87 GiB.
+# --vision-only skips the main model, which for Qwen is 137 GiB and would
+# otherwise push the encoders behind it.
 step "GLM 5.3 Flash vision encoder"
-bash scripts/pull-model.sh glm53-q2 --vision
+bash scripts/pull-model.sh glm53-q2 --vision-only
 
 step "Qwen3.8 vision encoder"
-bash scripts/pull-model.sh qwen38-q2 --vision
+bash scripts/pull-model.sh qwen38-q2 --vision-only
 
 step "DeepSeek V4 Flash Vision encoder"
-bash scripts/pull-model.sh v4flash-vision --vision
+bash scripts/pull-model.sh v4flash-vision --vision-only
 
-# Main models: 137.10 then 80.76 GiB.
+# Phase 2 - main models, 137.10 then 80.76 GiB.
 step "Qwen3.8 Flash Next Q2 main model (137.10 GiB)"
 bash scripts/pull-model.sh qwen38-q2
 

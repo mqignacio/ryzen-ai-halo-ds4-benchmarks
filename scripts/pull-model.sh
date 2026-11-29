@@ -17,7 +17,7 @@ source "$REPO_DIR/scripts/models.sh"
 MODELS_DIR="${MODELS_DIR:-$HOME/ds4}"
 
 if [[ "${1:-}" == "--list" || -z "${1:-}" ]]; then
-  echo "Usage: scripts/pull-model.sh <profile> [--vision]"
+  echo "Usage: scripts/pull-model.sh <profile> [--vision | --vision-only]"
   echo "Profiles:"
   list_model_profiles
   [[ -z "${1:-}" ]] && exit 1
@@ -26,9 +26,11 @@ fi
 
 PROFILE="$1"
 WITH_VISION=0
+VISION_ONLY=0
 for arg in "${@:2}"; do
   case "$arg" in
     --vision) WITH_VISION=1 ;;
+    --vision-only) WITH_VISION=1; VISION_ONLY=1 ;;
     *) echo "ERROR: unknown argument '$arg'" >&2; exit 1 ;;
   esac
 done
@@ -79,7 +81,9 @@ fetch() {
   echo
 }
 
-fetch "$MODEL_REPO" "$MODEL_FILE" "$MODEL_BYTES" "main model"
+if [[ "$VISION_ONLY" != "1" ]]; then
+  fetch "$MODEL_REPO" "$MODEL_FILE" "$MODEL_BYTES" "main model"
+fi
 
 if [[ "$WITH_VISION" == "1" ]]; then
   if [[ -z "$MODEL_VISION_FILE" ]]; then
