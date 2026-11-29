@@ -196,6 +196,46 @@ What the numbers say:
 - **`--mtp` is worth keeping on.** 15.07 tok/s with it, 13.77 without, 3 runs
   each, so about **+9.4%**.
 
+## Stages 10-13 — Qwen3.8 and the benchmark handoff (2026-11-29)
+
+Chosen by the human: buy the DeepSeek vision checkpoint too (D1-B), Qwen Q2
+(D2-A), start Qwen at ctx 32768 (D3-A), the `aiand` API model grades objective
+work while a human grades subjective work (D4), and the benchmark runs as two
+sessions split by objective vs subjective (D5).
+
+### Stage 10 — scripts — `[completed]`
+- [x] `models.sh` gains `qwen38-q2` and `v4flash-vision`, and a vision-encoder
+      triple per profile. `glm53-q2` gains its encoder.
+- [x] `pull-model.sh` takes `--vision`
+- [x] `start-ds4.sh` takes `PREFILL_CHUNK` and `VISION=1`, and refuses `VISION=1`
+      on a profile with no encoder
+- [x] Dry-runs: `v4-flash` and `glm53-q2` commands byte-identical to before
+- [x] Commit `b54b58c`
+
+### Stage 11 — downloads — `[in_progress]`
+`scripts/pull-benchmark-set.sh`, encoders first then the big models. 220.35 GiB
+total, roughly 12 h at 45 Mbit/s.
+- [ ] GLM vision encoder 1.05 GiB
+- [ ] Qwen mmproj 0.57 GiB
+- [ ] DeepSeek V4 Flash Vision encoder 0.87 GiB
+- [ ] Qwen3.8 Q2 137.10 GiB (~7.3 h)
+- [ ] DeepSeek V4 Flash Vision checkpoint 80.76 GiB (~4.4 h)
+
+### Stage 12 — bring Qwen up — `[blocked: needs stage 11]`
+- [ ] Start `qwen38-q2` with `VISION=1`. The GitHub docs say Metal/CUDA only, but
+      the shipped image contains `ds4_gpu_qwen4_vision_encode` and the message
+      "Qwen3.8 requires Metal or single-GPU CUDA/ROCm". Confirm empirically.
+- [ ] If it refuses on ROCm, stop and report — do not work around it
+- [ ] `verify-ds4.sh`, `bench-ds4.sh`, add the reported ids to `pi/models.ds4.json`
+
+### Stage 13 — benchmark task instructions — `[completed]`
+- [x] `tasks/20261129-benchmark_objective.md` — context, speed, coding, vision.
+      Machine-scored; the `aiand` model only grades free-text vision answers
+      against a reference.
+- [x] `tasks/20261129-benchmark_subjective.md` — writing, planning, research,
+      innovation. Human-judged through a blind packet; the `aiand` model is
+      explicitly barred from judging these.
+
 ## Out of scope
 
 - Multi-node clustering (needs two Halo devices).
