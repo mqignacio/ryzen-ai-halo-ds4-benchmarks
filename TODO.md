@@ -221,12 +221,15 @@ total, roughly 12 h at 45 Mbit/s.
 - [ ] Qwen3.8 Q2 137.10 GiB (~7.3 h)
 - [ ] DeepSeek V4 Flash Vision checkpoint 80.76 GiB (~4.4 h)
 
-### Stage 12 — bring Qwen up — `[blocked: needs stage 11]`
-- [ ] Start `qwen38-q2` with `VISION=1`. The GitHub docs say Metal/CUDA only, but
+### Stage 12 — bring Qwen up — `[completed]`
+- [x] Start `qwen38-q2` with `VISION=1`. The GitHub docs say Metal/CUDA only, but
       the shipped image contains `ds4_gpu_qwen4_vision_encode` and the message
       "Qwen3.8 requires Metal or single-GPU CUDA/ROCm". Confirm empirically.
-- [ ] If it refuses on ROCm, stop and report — do not work around it
-- [ ] `verify-ds4.sh`, `bench-ds4.sh`, add the reported ids to `pi/models.ds4.json`
+- [x] It runs on ROCm. Log: `Qwen BF16 n-grams: 95.37 GiB, disk reads only`, 41.72 GiB of tensor spans in 7.484 s, 0.57 GiB auxiliary vision model, planned 44.02 GiB = resident 41.72 + KV 1.04 + buffers 1.26. `USED_GTT` 46,088 MB of 112,640 MB, so it leaves 66 GiB spare.
+- [x] `verify-ds4.sh`: `server ok`, `finish_reason: stop`. Decode 34.6 / 34.6 / 32.3 tok/s over three runs, median 34.6 — about 2.3x V4 Flash and GLM.
+- [x] Ids: `qwen3.8-flash-next`, `-chat`, `-reasoner`, all at ctx 32768. Added to pi with image input enabled.
+- [x] pi: bash tool ran `uname -s`; write+read created and read back `note.txt`.
+- [x] Vision verified end to end: a 480x200 PNG reading 7391 came back as 7391. The no-image control returns empty text with `finish_reason: length`, so the case is meaningful.
 
 ### Stage 13 — benchmark task instructions — `[completed]`
 - [x] `tasks/20261129-benchmark_objective.md` — context, speed, coding, vision.

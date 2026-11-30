@@ -28,7 +28,9 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "contextWindow": 126000,
           "maxTokens": 65536,
           "cost": {
@@ -50,7 +52,9 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "contextWindow": 32768,
           "maxTokens": 16384,
           "cost": {
@@ -64,7 +68,9 @@
           "id": "glm-5.3-flash-chat",
           "name": "GLM 5.3 Flash chat, no thinking (ds4.c local)",
           "reasoning": false,
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "contextWindow": 32768,
           "maxTokens": 16384,
           "cost": {
@@ -86,7 +92,76 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen3.8-flash-next",
+          "name": "Qwen3.8 Flash Next (ds4.c local)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen3.8-flash-next-chat",
+          "name": "Qwen3.8 Flash Next chat, no thinking (ds4.c local)",
+          "reasoning": false,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen3.8-flash-next-reasoner",
+          "name": "Qwen3.8 Flash Next reasoner (ds4.c local)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text",
+            "image"
+          ],
           "contextWindow": 32768,
           "maxTokens": 16384,
           "cost": {

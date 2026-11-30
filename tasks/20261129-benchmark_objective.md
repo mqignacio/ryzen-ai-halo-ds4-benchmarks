@@ -156,11 +156,14 @@ that still answers in a tolerable time. Say what "tolerable" was taken to mean
 
 ## Dimension 4 — visual skills
 
-1. **First probe the image input format.** The server is OpenAI-compatible, but
-   confirm how it accepts an image before building cases: try a base64 data URL
-   in a `content` array, and if that fails check `ds4-server --help` and the ds4
-   docs for the accepted shape. Record the working format in the report. Do not
-   guess.
+1. **The image input format is already confirmed** — do not re-probe it. The
+   server accepts the standard OpenAI shape: a `content` array with a
+   `{"type":"text"}` part and an
+   `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}` part.
+   Verified on `qwen3.8-flash-next` with `VISION=1`: a 480x200 PNG reading
+   "7391" came back as `7391`, `finish_reason: stop`, 160 prompt tokens.
+   Start each profile with `VISION=1 scripts/start-ds4.sh <profile>`, or the
+   image part is ignored.
 2. Generate the images yourself with matplotlib or PIL so the correct answers are
    known exactly, in `bench/cases/vision/`:
    - a bar chart with five known values, ask for the largest
@@ -168,9 +171,14 @@ that still answers in a tolerable time. Say what "tolerable" was taken to mean
    - a grid of N shapes of two kinds, ask how many of one kind
    - a rendered word, ask what it says
    - a simple flowchart, ask how many decision diamonds
-3. **Include a control.** For each image, also send the same question with no
-   image and no textual hint. If the model answers correctly without the image,
-   the case proves nothing. Drop or flag such cases.
+3. **Include a control, and give it the same `max_tokens` as the real case.** For
+   each image, send the same question with no image and no textual hint. If the
+   model answers correctly without the image, the case proves nothing. Note that
+   a reasoning model may burn the whole budget thinking about the missing image
+   and return empty text with `finish_reason: length`; that is a pass for the
+   control (it did not answer) but it must be recorded as such, not silently
+   treated as an error. This already happened once on Qwen: 300 tokens, 1285
+   reasoning chars, empty content.
 4. Score exact-match where the answer is a number or a word. For free-text
    description, grade with the `aiand` API model against a written reference
    answer, and record the model's verdict plus its reasoning so the score is

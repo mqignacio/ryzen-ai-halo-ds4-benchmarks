@@ -34,6 +34,11 @@ scripts/pull-model.sh --list
 | `v4-flash` | 80.76 GiB | DeepSeek V4 Flash 0731, runs resident |
 | `glm53-q2` | 89.88 GiB | GLM 5.3 Flash Q2, runs resident, embedded MTP |
 | `ds41f-q2` | 340.60 GiB | DeepSeek V4.1 Flash 1017, needs SSD streaming |
+| `qwen38-q2` | 137.10 GiB | Qwen3.8 Flash Next Q2, only 41.73 GiB resident, has vision |
+| `v4flash-vision` | 80.76 GiB | DeepSeek V4 Flash Vision Exp, has vision |
+
+Add `--vision` to a pull, or `VISION=1` to a start, to use a profile's image
+encoder. `qwen38-q2` and `v4flash-vision` ship with one; `glm53-q2` too.
 
 ### Check whether a download is done
 
@@ -173,6 +178,7 @@ answer.
 |---|---|---|---|---|
 | DeepSeek V4 Flash, ctx 126000 | 83.69 GiB | 0.78 s | 16.57 s | 14.7 tok/s |
 | GLM 5.3 Flash, ctx 32768, `--mtp` | 93.21 GiB | 1.09 s | 2.46 s | 15.1 tok/s |
+| Qwen3.8 Flash Next, ctx 32768, `--mtp` | 44.02 GiB | 0.61 s | 12.5-24.6 s | 34.6 tok/s |
 
 Both fit the 110 GiB pool. Decode speed is about the same. GLM reaches an answer
 much sooner because it thinks for about 2.5 s where V4 Flash thinks for about
@@ -187,6 +193,7 @@ Model ids the server offers:
 |---|---|
 | `v4-flash` | `deepseek-v4-flash`, `deepseek-v4-pro` |
 | `glm53-q2` | `glm-5.3-flash`, `glm-5.3-flash-chat`, `glm-5.3-flash-reasoner` |
+| `qwen38-q2` | `qwen3.8-flash-next`, `qwen3.8-flash-next-chat`, `qwen3.8-flash-next-reasoner` |
 
 `glm-5.3-flash-chat` answers without thinking. The other two think.
 
