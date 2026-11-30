@@ -212,14 +212,15 @@ sessions split by objective vs subjective (D5).
 - [x] Dry-runs: `v4-flash` and `glm53-q2` commands byte-identical to before
 - [x] Commit `b54b58c`
 
-### Stage 11 — downloads — `[in_progress]`
-`scripts/pull-benchmark-set.sh`, encoders first then the big models. 220.35 GiB
-total, roughly 12 h at 45 Mbit/s.
-- [ ] GLM vision encoder 1.05 GiB
-- [ ] Qwen mmproj 0.57 GiB
-- [ ] DeepSeek V4 Flash Vision encoder 0.87 GiB
-- [ ] Qwen3.8 Q2 137.10 GiB (~7.3 h)
-- [ ] DeepSeek V4 Flash Vision checkpoint 80.76 GiB (~4.4 h)
+### Stage 11 — downloads — `[completed]`
+All six files for the three benchmark profiles are on disk and each one is
+verified by exact byte count against `scripts/models.sh` (310.23 GiB total).
+- [x] GLM vision encoder — 1,127,280,960 bytes
+- [x] Qwen mmproj — 616,703,104 bytes
+- [x] DeepSeek V4 Flash Vision encoder — 932,857,760 bytes
+- [x] Qwen3.8 Q2 — 147,207,127,040 bytes
+- [x] DeepSeek V4 Flash Vision checkpoint — 86,720,111,776 bytes
+- [x] GLM 5.3 Flash Q2 — 96,505,816,384 bytes
 
 ### Stage 12 — bring Qwen up — `[completed]`
 - [x] Start `qwen38-q2` with `VISION=1`. The GitHub docs say Metal/CUDA only, but
@@ -238,6 +239,42 @@ total, roughly 12 h at 45 Mbit/s.
 - [x] `tasks/20261129-benchmark_subjective.md` — writing, planning, research,
       innovation. Human-judged through a blind packet; the `aiand` model is
       explicitly barred from judging these.
+
+## Stages 14-16 — the objective benchmark (2026-11-30)
+
+Decisions taken by the human for this run: the full ladder with **3 runs per
+rung** (about 5.5 h per model), so the task file's 90-minute per-model context
+budget is raised to 330 minutes and that deviation is stated in the report; and
+**one free-text vision case** is added so the `aiand` grader is actually
+exercised.
+
+### Stage 14 — benchmark harness — `[completed]`
+- [x] `bench/ds4_client.py` — profile start/stop, readiness on `/v1/models`,
+      load numbers parsed from `podman logs`, GPU memory, streaming request,
+      raw log
+- [x] `bench/gguf_meta.py` — architectural max read from the GGUF header, since
+      the server does not print it and `/v1/models` only reports the running ctx
+- [x] `bench/cases/coding/` — 8 original tasks with hidden tests
+- [x] `bench/cases/vision/` — 6 generated images with known answers, one of them
+      free text
+- [x] `bench/run_objective.py`, `bench/report_objective.py`,
+      `bench/report_template.md`, `bench/README.md`
+- [x] `bench/selfcheck_cases.py`: 57 hidden tests pass a correct solution and
+      every suite fails a wrong one. It caught three wrong tests of mine
+      (`parse_fields` quoting, `count_paths` route count, `count_pairs` negatives)
+- [x] Smoke run on `qwen38-q2` caught two harness bugs: an inverted
+      tokens-per-word ratio (a 20k prompt sent to an 8k ctx) and rows written
+      before the caller annotated them, so verdicts never reached disk
+- [x] Measured on this box: Qwen prefill 433-453 tok/s at 4-8k, 289 tok/s at
+      253k; V4 Flash Vision prefill 237 tok/s; Qwen load 8.3 s
+
+### Stage 15 — objective benchmark run — `[in_progress]`
+- [ ] `v4flash-vision`, `glm53-q2`, `qwen38-q2`: speed, coding, vision, context
+- [ ] `bench/results/20261130/raw.jsonl` holds every request and response
+
+### Stage 16 — objective report — `[not_started]`
+- [ ] `bench/results/20261130/objective.md` generated from `raw.jsonl`
+- [ ] every summary number recomputed by `bench/report_objective.py`
 
 ## Out of scope
 

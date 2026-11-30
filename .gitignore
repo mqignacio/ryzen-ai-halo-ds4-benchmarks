@@ -12,3 +12,5 @@ logs/
 
 # Local scratch
 .tmp/
+# The benchmark driver log is evidence, keep it even though *.log is ignored
+!bench/results/*/run.log

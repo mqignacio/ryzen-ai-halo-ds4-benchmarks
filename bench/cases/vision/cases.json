@@ -1,0 +1,50 @@
+[
+  {
+    "case_id": "v1_bar_max",
+    "image": "cases/vision/v1_bar_max.png",
+    "image_bytes": 18050,
+    "question": "What is the largest value shown in the bar chart? Reply with the number only.",
+    "answer": "68",
+    "kind": "exact_number"
+  },
+  {
+    "case_id": "v2_line_crossing",
+    "image": "cases/vision/v2_line_crossing.png",
+    "image_bytes": 23314,
+    "question": "At which x value does the line reach y = 50? Reply with the number only.",
+    "answer": "6",
+    "kind": "exact_number"
+  },
+  {
+    "case_id": "v3_shape_count",
+    "image": "cases/vision/v3_shape_count.png",
+    "image_bytes": 25037,
+    "question": "How many triangles are in the image? Reply with the number only.",
+    "answer": "4",
+    "kind": "exact_number"
+  },
+  {
+    "case_id": "v4_word",
+    "image": "cases/vision/v4_word.png",
+    "image_bytes": 6950,
+    "question": "What word is written in the image? Reply with the word only.",
+    "answer": "KESTREL",
+    "kind": "exact_word"
+  },
+  {
+    "case_id": "v5_flowchart",
+    "image": "cases/vision/v5_flowchart.png",
+    "image_bytes": 28291,
+    "question": "How many decision diamonds are in the flowchart? Reply with the number only.",
+    "answer": "3",
+    "kind": "exact_number"
+  },
+  {
+    "case_id": "v6_trend",
+    "image": "cases/vision/v6_trend.png",
+    "image_bytes": 30985,
+    "question": "Describe the overall trend of this chart in one sentence.",
+    "answer": "The values rise across the year from about 18 to about 83, with one clear dip in the middle around July before the rise resumes.",
+    "kind": "free_text"
+  }
+]
