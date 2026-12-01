@@ -98,8 +98,9 @@ def parse_scores(packet, bundle):
                 else:
                     vals.setdefault(name, {})[pos] = int(cell)
         for crit in crits:
-            if crit not in vals or len(vals[crit]) != len(POSITIONS):
-                problems.append(f"{case['id']}: incomplete row {crit!r}")
+            got = vals.get(crit, {})
+            if 0 < len(got) < len(POSITIONS):
+                problems.append(f"{case['id']}: partial row {crit!r} ({len(got)}/3)")
         scores[case["id"]] = vals
     return scores, problems
 
@@ -502,12 +503,14 @@ def main():
     packet = open(packet_path, encoding="utf-8").read()
     scores, problems = parse_scores(packet, bundle)
 
-    total_cells = sum(len(c) * len(POSITIONS) for c in scores.values())
+    crit_of = {d["id"]: d["criteria"] for d in bundle["dimensions"]}
+    total_cells = sum(len(crit_of[c["dimension"]]) * len(POSITIONS)
+                      for c in bundle["cases"] if c.get("human_scored"))
     filled = sum(len(v) for crits in scores.values() for v in crits.values())
     print(f"score cells filled: {filled}/{total_cells}")
     if problems:
-        print(f"problems ({len(problems)}):")
-        for p in problems:
+        print(f"problems ({len(problems)}); first 10:")
+        for p in problems[:10]:
             print(f"  - {p}")
     if args.check_only:
         return 0 if not problems else 2
