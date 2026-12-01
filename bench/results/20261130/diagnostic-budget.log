@@ -1,0 +1,7 @@
+v4flash-vision ready True deepseek-v4-flash
+v4flash-vision c5_parse_fields: 624s finish=length out_tok=8192 reasoning_chars=32179 answer_chars=0
+v4flash-vision c6_count_paths: 104s finish=stop out_tok=1451 reasoning_chars=4059 answer_chars=639
+qwen38-q2 ready True qwen3.8-flash-next
+qwen38-q2 c5_parse_fields: 326s finish=length out_tok=8192 reasoning_chars=34648 answer_chars=0
+qwen38-q2 c6_count_paths: 58s finish=stop out_tok=1648 reasoning_chars=4646 answer_chars=504
+appended to diagnostic-loops.md

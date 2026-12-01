@@ -268,13 +268,44 @@ exercised.
 - [x] Measured on this box: Qwen prefill 433-453 tok/s at 4-8k, 289 tok/s at
       253k; V4 Flash Vision prefill 237 tok/s; Qwen load 8.3 s
 
-### Stage 15 — objective benchmark run — `[in_progress]`
-- [ ] `v4flash-vision`, `glm53-q2`, `qwen38-q2`: speed, coding, vision, context
-- [ ] `bench/results/20261130/raw.jsonl` holds every request and response
+### Stage 15 — objective benchmark run — `[completed]`
+- [x] `v4flash-vision`, `glm53-q2`, `qwen38-q2`: speed, coding, vision, context
+- [x] `bench/results/20261130/raw.jsonl` — 308 rows, 20:51 on 2026-11-30 to
+      13:15 on 2026-12-01, about 15.2 h
+- [x] First pass archived as `raw-attempt1-budget2048.jsonl`: the coding cap of
+      2048 was eaten by reasoning, so it measured the cap, not the model
+- [x] Context ladders: 27 rungs loaded and ran the needle test, 0 failed to
+      load, 0 loaded and answered wrongly
+- [x] Two prompts revised after diagnosis, then re-run on all three models
 
-### Stage 16 — objective report — `[not_started]`
-- [ ] `bench/results/20261130/objective.md` generated from `raw.jsonl`
-- [ ] every summary number recomputed by `bench/report_objective.py`
+### Stage 16 — objective report — `[completed]`
+- [x] `bench/results/20261130/objective.md` generated from `raw.jsonl`
+- [x] every summary number recomputed by `bench/report_objective.py`, and
+      cross-checked against a separate one-off recomputation
+- [x] `bench/check_report.py`: all 10 exit-criteria checks pass
+
+### Stage 17 — objective results, in one place
+| | V4 Flash Vision | GLM 5.3 Flash | Qwen3.8 Flash Next |
+|---|---|---|---|
+| Usable local ctx | 393,216 | 196,608 | 262,144 (its architectural max) |
+| Ceiling found | time budget | time budget | the model |
+| Decode tok/s (median) | 15.0 | 15.5 | 35.6 |
+| First answer, fixed short prompt | 4.01 s | 2.37 s | 14.92 s |
+| Coding task runs passed | 21/24 | 24/24 | 19/24 |
+| Vision case runs passed | 15/18 | 18/18 | 18/18 |
+| Controls that answered | 0/18 | 0/18 | 0/18 |
+
+What the numbers say: GLM is the most reliable on short tasks and the quickest to
+start answering, but its prefill is the slowest, so its practical window is the
+smallest. V4 Flash Vision reaches the largest window and is the only model still
+correct past 262k, but at that size the first answer takes about 47 minutes. Qwen
+decodes more than twice as fast as either and its usable window is its full
+architectural window, at the cost of long thinking and two reasoning runaways on
+the coding tasks. No model is good for a task that is long and interactive at
+once.
+
+### Stage 18 — subjective benchmark — `[not_started]`
+`tasks/20261129-benchmark_subjective.md`. Human-judged through a blind packet.
 
 ## Out of scope
 

@@ -1,0 +1,24 @@
+[20:39:21] results dir: bench/results/20261130
+[20:39:21] profiles: ['v4flash-vision', 'glm53-q2', 'qwen38-q2']  dimensions: ['speed', 'coding', 'vision', 'context']
+[20:39:21] === v4flash-vision ===
+[20:39:21]   architectural max from GGUF: 1048576
+[20:39:21]   loading v4flash-vision at its profile default ctx
+[20:39:40]   model id deepseek-v4-flash, advertised ctx 126000, load 16.36s, planned 83.69 GiB
+[20:39:40]   dimension: speed
+[20:40:00]     prefill: 3971 tokens in 19.7s = 201 tok/s (1.551 tokens/word from 2560 words)
+[20:40:14]     run 1: 15.14 tok/s, ttft 0.755s, answer at 3.998s, out 206 tokens
+[20:40:29]     run 2: 15.17 tok/s, ttft 0.723s, answer at 3.963s, out 206 tokens
+[20:40:43]     run 3: 15.2 tok/s, ttft 0.725s, answer at 3.961s, out 206 tokens
+[20:40:56]     thinking off: 15.08 tok/s, answer at 0.59s
+[20:41:24]     bench-ds4.sh cross-check recorded
+[20:41:24]   dimension: coding
+[20:41:52]     c1_slugify run 1: pass 7/7 tests
+[20:42:19]     c1_slugify run 2: pass 7/7 tests
+[20:42:47]     c1_slugify run 3: pass 7/7 tests
+[20:43:09]     c2_mean_bugfix run 1: pass 6/6 tests
+[20:43:31]     c2_mean_bugfix run 2: pass 6/6 tests
+[20:43:53]     c2_mean_bugfix run 3: pass 6/6 tests
+[20:45:01]     c3_window_maxima run 1: pass 8/8 tests
+[20:46:09]     c3_window_maxima run 2: pass 8/8 tests
+[20:47:17]     c3_window_maxima run 3: pass 8/8 tests
+[20:49:44]     c4_lru_cache run 1: fail 0/0 tests (no tests ran)

@@ -1,0 +1,37 @@
+[12:30:50] results dir: bench/results/20261130
+[12:30:50] profiles: ['v4flash-vision', 'glm53-q2', 'qwen38-q2']  dimensions: ['coding']
+[12:30:50] === v4flash-vision ===
+[12:30:50]   architectural max from GGUF: 1048576
+[12:30:50]   loading v4flash-vision at its profile default ctx
+[12:31:10]   model id deepseek-v4-flash, advertised ctx 126000, load 16.38s, planned 83.69 GiB
+[12:31:10]   dimension: coding
+[12:36:16]     c5_parse_fields run 1: FAIL no code (finish=length)
+[12:41:19]     c5_parse_fields run 2: FAIL no code (finish=length)
+[12:46:22]     c5_parse_fields run 3: FAIL no code (finish=length)
+[12:48:53]     c6_count_paths run 1: pass 9/9 tests
+[12:51:25]     c6_count_paths run 2: pass 9/9 tests
+[12:53:57]     c6_count_paths run 3: pass 9/9 tests
+[12:54:00] === glm53-q2 ===
+[12:54:00]   architectural max from GGUF: 1048576
+[12:54:00]   loading glm53-q2 at its profile default ctx
+[12:54:20]   model id glm-5.3-flash, advertised ctx 32768, load 16.39s, planned 93.21 GiB
+[12:54:20]   dimension: coding
+[12:56:42]     c5_parse_fields run 1: pass 8/8 tests
+[12:59:07]     c5_parse_fields run 2: pass 8/8 tests
+[13:01:32]     c5_parse_fields run 3: pass 8/8 tests
+[13:01:49]     c6_count_paths run 1: pass 9/9 tests
+[13:02:06]     c6_count_paths run 2: pass 9/9 tests
+[13:02:23]     c6_count_paths run 3: pass 9/9 tests
+[13:02:27] === qwen38-q2 ===
+[13:02:27]   architectural max from GGUF: 262144
+[13:02:27]   loading qwen38-q2 at its profile default ctx
+[13:02:39]   model id qwen3.8-flash-next, advertised ctx 32768, load 8.29s, planned 44.02 GiB
+[13:02:39]   dimension: coding
+[13:05:05]     c5_parse_fields run 1: FAIL no code (finish=length)
+[13:07:32]     c5_parse_fields run 2: FAIL no code (finish=length)
+[13:09:55]     c5_parse_fields run 3: FAIL no code (finish=length)
+[13:12:18]     c6_count_paths run 1: FAIL no code (finish=length)
+[13:14:36]     c6_count_paths run 2: FAIL no code (finish=length)
+[13:15:47]     c6_count_paths run 3: pass 9/9 tests
+[13:15:50] all requested work finished
+[13:15:50] raw log: bench/results/20261130/raw.jsonl

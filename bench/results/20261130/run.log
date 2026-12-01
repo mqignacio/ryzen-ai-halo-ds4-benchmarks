@@ -1,0 +1,369 @@
+[20:51:21] results dir: bench/results/20261130
+[20:51:21] profiles: ['v4flash-vision', 'glm53-q2', 'qwen38-q2']  dimensions: ['speed', 'coding', 'vision', 'context']
+[20:51:21] === v4flash-vision ===
+[20:51:22]   architectural max from GGUF: 1048576
+[20:51:22]   loading v4flash-vision at its profile default ctx
+[20:51:41]   model id deepseek-v4-flash, advertised ctx 126000, load 16.38s, planned 83.69 GiB
+[20:51:41]   dimension: speed
+[20:52:00]     prefill: 3971 tokens in 18.5s = 215 tok/s (1.551 tokens/word from 2560 words)
+[20:52:14]     run 1: 15.07 tok/s, ttft 0.749s, answer at 4.011s, out 206 tokens
+[20:52:29]     run 2: 14.99 tok/s, ttft 0.811s, answer at 4.079s, out 206 tokens
+[20:52:43]     run 3: 15.03 tok/s, ttft 0.748s, answer at 4.012s, out 206 tokens
+[20:52:56]     thinking off: 14.91 tok/s, answer at 0.732s
+[20:53:11]     bench-ds4.sh cross-check recorded
+[20:53:11]   dimension: coding
+[20:53:38]     c1_slugify run 1: pass 7/7 tests
+[20:54:06]     c1_slugify run 2: pass 7/7 tests
+[20:54:34]     c1_slugify run 3: pass 7/7 tests
+[20:54:56]     c2_mean_bugfix run 1: pass 6/6 tests
+[20:55:18]     c2_mean_bugfix run 2: pass 6/6 tests
+[20:55:40]     c2_mean_bugfix run 3: pass 6/6 tests
+[20:56:48]     c3_window_maxima run 1: pass 8/8 tests
+[20:57:55]     c3_window_maxima run 2: pass 8/8 tests
+[20:59:03]     c3_window_maxima run 3: pass 8/8 tests
+[21:01:50]     c4_lru_cache run 1: pass 6/6 tests
+[21:04:37]     c4_lru_cache run 2: pass 6/6 tests
+[21:07:23]     c4_lru_cache run 3: pass 6/6 tests
+[21:12:24]     c5_parse_fields run 1: FAIL no code (finish=length)
+[21:17:24]     c5_parse_fields run 2: FAIL no code (finish=length)
+[21:22:26]     c5_parse_fields run 3: FAIL no code (finish=length)
+[21:25:06]     c6_count_paths run 1: pass 9/9 tests
+[21:27:46]     c6_count_paths run 2: pass 9/9 tests
+[21:30:26]     c6_count_paths run 3: pass 9/9 tests
+[21:31:11]     c7_sum_of_squares run 1: pass 7/7 tests
+[21:31:55]     c7_sum_of_squares run 2: pass 7/7 tests
+[21:32:40]     c7_sum_of_squares run 3: pass 7/7 tests
+[21:33:28]     c8_count_pairs run 1: pass 7/7 tests
+[21:34:16]     c8_count_pairs run 2: pass 7/7 tests
+[21:35:04]     c8_count_pairs run 3: pass 7/7 tests
+[21:35:04]   dimension: vision
+[21:35:12]     v1_bar_max run 1: pass answer='68' finish=stop
+[21:35:20]     v1_bar_max run 2: pass answer='68' finish=stop
+[21:35:28]     v1_bar_max run 3: pass answer='68' finish=stop
+[21:37:14]     v1_bar_max control run 1: did not answer (good) finish=length chars=0
+[21:39:02]     v1_bar_max control run 2: did not answer (good) finish=length chars=0
+[21:40:49]     v1_bar_max control run 3: did not answer (good) finish=length chars=0
+[21:41:14]     v2_line_crossing run 1: pass answer='6' finish=stop
+[21:41:38]     v2_line_crossing run 2: pass answer='6' finish=stop
+[21:42:02]     v2_line_crossing run 3: pass answer='6' finish=stop
+[21:43:48]     v2_line_crossing control run 1: did not answer (good) finish=length chars=0
+[21:45:35]     v2_line_crossing control run 2: did not answer (good) finish=length chars=0
+[21:47:21]     v2_line_crossing control run 3: did not answer (good) finish=length chars=0
+[21:47:54]     v3_shape_count run 1: pass answer='4' finish=stop
+[21:48:26]     v3_shape_count run 2: pass answer='4' finish=stop
+[21:48:58]     v3_shape_count run 3: pass answer='4' finish=stop
+[21:50:44]     v3_shape_count control run 1: did not answer (good) finish=length chars=0
+[21:52:31]     v3_shape_count control run 2: did not answer (good) finish=length chars=0
+[21:54:17]     v3_shape_count control run 3: did not answer (good) finish=length chars=0
+[21:54:23]     v4_word run 1: pass answer='KESTREL' finish=stop
+[21:54:28]     v4_word run 2: pass answer='KESTREL' finish=stop
+[21:54:33]     v4_word run 3: pass answer='KESTREL' finish=stop
+[21:54:41]     v4_word control run 1: did not answer (good) finish=stop chars=5
+[21:54:50]     v4_word control run 2: did not answer (good) finish=stop chars=5
+[21:54:59]     v4_word control run 3: did not answer (good) finish=stop chars=5
+[21:55:08]     v5_flowchart run 1: pass answer='3' finish=stop
+[21:55:17]     v5_flowchart run 2: pass answer='3' finish=stop
+[21:55:25]     v5_flowchart run 3: pass answer='3' finish=stop
+[21:57:12]     v5_flowchart control run 1: did not answer (good) finish=length chars=0
+[21:58:59]     v5_flowchart control run 2: did not answer (good) finish=length chars=0
+[22:00:45]     v5_flowchart control run 3: did not answer (good) finish=length chars=0
+[22:01:12]     v6_trend run 1: fail answer='Overall, the monthly throughput shows a clear upward trend f' finish=stop
+[22:01:36]     v6_trend run 2: fail answer='Overall, the monthly throughput shows a clear upward trend f' finish=stop
+[22:01:59]     v6_trend run 3: fail answer='Overall, the monthly throughput shows a clear upward trend f' finish=stop
+[22:02:07]     v6_trend control run 1: did not answer (good) finish=stop chars=135
+[22:02:15]     v6_trend control run 2: did not answer (good) finish=stop chars=135
+[22:02:22]     v6_trend control run 3: did not answer (good) finish=stop chars=135
+[22:02:22]   dimension: context
+[22:02:54]     prefill: 7886 tokens in 32.1s = 245 tok/s (1.540 tokens/word from 5120 words)
+[22:02:54]   rung 8192 (est ~3 min, 1 min used)
+[22:03:14]     ctx 8192: loaded in 16.38s, planned 81.29 GiB, USED_GTT 89020 MB
+[22:03:48]     ctx 8192 run 1: pass prompt_tokens=7942 (96.9%) ttft=33.811s cached=0 answer='577241'
+[22:04:19]     ctx 8192 run 2: pass prompt_tokens=7925 (96.7%) ttft=30.545s cached=0 answer='585160'
+[22:04:52]     ctx 8192 run 3: pass prompt_tokens=7945 (97.0%) ttft=32.931s cached=0 answer='593079'
+[22:04:56]   rung 16384 (est ~4 min, 3 min used)
+[22:05:15]     ctx 16384: loaded in 16.36s, planned 81.45 GiB, USED_GTT 89230 MB
+[22:06:09]     ctx 16384 run 1: pass prompt_tokens=15803 (96.5%) ttft=53.428s cached=0 answer='585433'
+[22:07:02]     ctx 16384 run 2: pass prompt_tokens=15777 (96.3%) ttft=53.301s cached=0 answer='593352'
+[22:07:55]     ctx 16384 run 3: pass prompt_tokens=15784 (96.3%) ttft=52.757s cached=0 answer='601271'
+[22:07:59]   rung 32768 (est ~7 min, 6 min used)
+[22:08:18]     ctx 32768: loaded in 16.39s, planned 81.79 GiB, USED_GTT 89572 MB
+[22:09:57]     ctx 32768 run 1: pass prompt_tokens=31591 (96.4%) ttft=99.005s cached=0 answer='601817'
+[22:11:38]     ctx 32768 run 2: pass prompt_tokens=31771 (97.0%) ttft=100.87s cached=0 answer='609736'
+[22:13:20]     ctx 32768 run 3: pass prompt_tokens=31751 (96.9%) ttft=101.028s cached=0 answer='617655'
+[22:13:23]   rung 65536 (est ~13 min, 11 min used)
+[22:13:43]     ctx 65536: loaded in 16.38s, planned 82.46 GiB, USED_GTT 90176 MB
+[22:17:10]     ctx 65536 run 1: pass prompt_tokens=63477 (96.9%) ttft=206.587s cached=0 answer='634585'
+[22:20:42]     ctx 65536 run 2: pass prompt_tokens=63546 (97.0%) ttft=211.799s cached=0 answer='642504'
+[22:24:13]     ctx 65536 run 3: pass prompt_tokens=63514 (96.9%) ttft=211.34s cached=0 answer='650423'
+[22:24:17]   rung 98304 (est ~20 min, 22 min used)
+[22:24:36]     ctx 98304: loaded in 16.39s, planned 83.13 GiB, USED_GTT 90844 MB
+[22:30:11]     ctx 98304 run 1: pass prompt_tokens=95146 (96.8%) ttft=334.505s cached=0 answer='667353'
+[22:35:51]     ctx 98304 run 2: pass prompt_tokens=95436 (97.1%) ttft=340.045s cached=0 answer='675272'
+[22:41:33]     ctx 98304 run 3: pass prompt_tokens=95120 (96.8%) ttft=341.999s cached=0 answer='683191'
+[22:41:37]   rung 126000 (est ~25 min, 39 min used)
+[22:41:57]     ctx 126000: loaded in 16.38s, planned 83.69 GiB, USED_GTT 91350 MB
+[22:49:46]     ctx 126000 run 1: pass prompt_tokens=122136 (96.9%) ttft=469.184s cached=0 answer='695049'
+[22:57:39]     ctx 126000 run 2: pass prompt_tokens=122345 (97.1%) ttft=473.067s cached=0 answer='702968'
+[23:05:32]     ctx 126000 run 3: pass prompt_tokens=122053 (96.9%) ttft=472.598s cached=0 answer='710887'
+[23:05:36]   rung 131072 (est ~26 min, 63 min used)
+[23:05:55]     ctx 131072: loaded in 16.34s, planned 83.8 GiB, USED_GTT 91564 MB
+[23:14:05]     ctx 131072 run 1: pass prompt_tokens=127037 (96.9%) ttft=490.227s cached=0 answer='700121'
+[23:22:26]     ctx 131072 run 2: pass prompt_tokens=127302 (97.1%) ttft=500.767s cached=0 answer='708040'
+[23:30:46]     ctx 131072 run 3: pass prompt_tokens=126985 (96.9%) ttft=499.465s cached=0 answer='715959'
+[23:30:50]   rung 196608 (est ~39 min, 88 min used)
+[23:31:09]     ctx 196608: loaded in 16.35s, planned 85.14 GiB, USED_GTT 92916 MB
+[23:46:39]     ctx 196608 run 1: pass prompt_tokens=190505 (96.9%) ttft=929.741s cached=0 answer='765657'
+[00:02:27]     ctx 196608 run 2: pass prompt_tokens=190961 (97.1%) ttft=947.465s cached=0 answer='773576'
+[00:18:15]     ctx 196608 run 3: pass prompt_tokens=190561 (96.9%) ttft=948.005s cached=0 answer='781495'
+[00:18:19]   rung 262144 (est ~52 min, 136 min used)
+[00:18:38]     ctx 262144: loaded in 16.35s, planned 86.48 GiB, USED_GTT 94306 MB
+[00:43:30]     ctx 262144 run 1: pass prompt_tokens=254030 (96.9%) ttft=1491.589s cached=0 answer='831193'
+[01:08:26]     ctx 262144 run 2: pass prompt_tokens=254477 (97.1%) ttft=1494.992s cached=0 answer='839112'
+[01:33:20]     ctx 262144 run 3: pass prompt_tokens=254193 (97.0%) ttft=1494.552s cached=0 answer='847031'
+[01:33:24]   rung 393216 (est ~78 min, 211 min used)
+[01:33:44]     ctx 393216: loaded in 16.38s, planned 89.16 GiB, USED_GTT 91336 MB
+[02:20:21]     ctx 393216 run 1: pass prompt_tokens=381451 (97.0%) ttft=2797.249s cached=0 answer='962265'
+[03:06:56]     ctx 393216 run 2: pass prompt_tokens=381529 (97.0%) ttft=2794.953s cached=0 answer='970184'
+[03:53:30]     ctx 393216 run 3: pass prompt_tokens=380881 (96.9%) ttft=2792.875s cached=0 answer='978103'
+[03:53:33]     budget of 330 min reached before rung 524288; recording it as not attempted
+[03:53:33]   context done: last pass 393216, first fail None, 351 min used of 330
+[03:53:33] === glm53-q2 ===
+[03:53:33]   architectural max from GGUF: 1048576
+[03:53:33]   loading glm53-q2 at its profile default ctx
+[03:53:55]   model id glm-5.3-flash, advertised ctx 32768, load 18.41s, planned 93.21 GiB
+[03:53:55]   dimension: speed
+[03:54:26]     prefill: 4197 tokens in 31.3s = 134 tok/s (1.639 tokens/word from 2560 words)
+[03:54:39]     run 1: 15.53 tok/s, ttft 1.002s, answer at 2.369s, out 174 tokens
+[03:54:51]     run 2: 15.53 tok/s, ttft 1.002s, answer at 2.368s, out 174 tokens
+[03:55:03]     run 3: 15.53 tok/s, ttft 1.0s, answer at 2.364s, out 174 tokens
+[03:55:17]     thinking off: 15.15 tok/s, answer at 0.826s
+[03:55:32]     bench-ds4.sh cross-check recorded
+[03:55:32]   dimension: coding
+[03:55:39]     c1_slugify run 1: pass 7/7 tests
+[03:55:46]     c1_slugify run 2: pass 7/7 tests
+[03:55:53]     c1_slugify run 3: pass 7/7 tests
+[03:56:00]     c2_mean_bugfix run 1: pass 6/6 tests
+[03:56:07]     c2_mean_bugfix run 2: pass 6/6 tests
+[03:56:14]     c2_mean_bugfix run 3: pass 6/6 tests
+[03:56:28]     c3_window_maxima run 1: pass 8/8 tests
+[03:56:42]     c3_window_maxima run 2: pass 8/8 tests
+[03:56:56]     c3_window_maxima run 3: pass 8/8 tests
+[03:57:10]     c4_lru_cache run 1: pass 6/6 tests
+[03:57:25]     c4_lru_cache run 2: pass 6/6 tests
+[03:57:39]     c4_lru_cache run 3: pass 6/6 tests
+[03:58:42]     c5_parse_fields run 1: pass 7/7 tests
+[03:59:44]     c5_parse_fields run 2: pass 7/7 tests
+[04:00:46]     c5_parse_fields run 3: pass 7/7 tests
+[04:01:25]     c6_count_paths run 1: pass 9/9 tests
+[04:02:04]     c6_count_paths run 2: pass 9/9 tests
+[04:02:42]     c6_count_paths run 3: pass 9/9 tests
+[04:02:52]     c7_sum_of_squares run 1: pass 7/7 tests
+[04:03:02]     c7_sum_of_squares run 2: pass 7/7 tests
+[04:03:12]     c7_sum_of_squares run 3: pass 7/7 tests
+[04:03:23]     c8_count_pairs run 1: pass 7/7 tests
+[04:03:34]     c8_count_pairs run 2: pass 7/7 tests
+[04:03:46]     c8_count_pairs run 3: pass 7/7 tests
+[04:03:46]   dimension: vision
+[04:03:50]     v1_bar_max run 1: pass answer='68' finish=stop
+[04:03:54]     v1_bar_max run 2: pass answer='68' finish=stop
+[04:03:58]     v1_bar_max run 3: pass answer='68' finish=stop
+[04:04:04]     v1_bar_max control run 1: did not answer (good) finish=stop chars=130
+[04:04:10]     v1_bar_max control run 2: did not answer (good) finish=stop chars=130
+[04:04:16]     v1_bar_max control run 3: did not answer (good) finish=stop chars=130
+[04:04:24]     v2_line_crossing run 1: pass answer='6' finish=stop
+[04:04:30]     v2_line_crossing run 2: pass answer='6' finish=stop
+[04:04:37]     v2_line_crossing run 3: pass answer='6' finish=stop
+[04:04:47]     v2_line_crossing control run 1: did not answer (good) finish=stop chars=210
+[04:04:57]     v2_line_crossing control run 2: did not answer (good) finish=stop chars=210
+[04:05:07]     v2_line_crossing control run 3: did not answer (good) finish=stop chars=210
+[04:05:14]     v3_shape_count run 1: pass answer='4' finish=stop
+[04:05:21]     v3_shape_count run 2: pass answer='4' finish=stop
+[04:05:29]     v3_shape_count run 3: pass answer='4' finish=stop
+[04:05:37]     v3_shape_count control run 1: did not answer (good) finish=stop chars=135
+[04:05:45]     v3_shape_count control run 2: did not answer (good) finish=stop chars=135
+[04:05:54]     v3_shape_count control run 3: did not answer (good) finish=stop chars=135
+[04:05:58]     v4_word run 1: pass answer='KESTREL' finish=stop
+[04:06:02]     v4_word run 2: pass answer='KESTREL' finish=stop
+[04:06:06]     v4_word run 3: pass answer='KESTREL' finish=stop
+[04:06:12]     v4_word control run 1: did not answer (good) finish=stop chars=130
+[04:06:17]     v4_word control run 2: did not answer (good) finish=stop chars=130
+[04:06:23]     v4_word control run 3: did not answer (good) finish=stop chars=130
+[04:06:27]     v5_flowchart run 1: pass answer='3' finish=stop
+[04:06:31]     v5_flowchart run 2: pass answer='3' finish=stop
+[04:06:34]     v5_flowchart run 3: pass answer='3' finish=stop
+[04:06:45]     v5_flowchart control run 1: did not answer (good) finish=stop chars=195
+[04:06:56]     v5_flowchart control run 2: did not answer (good) finish=stop chars=195
+[04:07:07]     v5_flowchart control run 3: did not answer (good) finish=stop chars=195
+[04:07:20]     v6_trend run 1: pass answer='The chart shows a generally increasing trend in monthly thro' finish=stop
+[04:07:31]     v6_trend run 2: pass answer='The chart shows a generally increasing trend in monthly thro' finish=stop
+[04:07:45]     v6_trend run 3: pass answer='The chart shows a generally increasing trend in monthly thro' finish=stop
+[04:07:57]     v6_trend control run 1: did not answer (good) finish=stop chars=189
+[04:08:09]     v6_trend control run 2: did not answer (good) finish=stop chars=189
+[04:08:20]     v6_trend control run 3: did not answer (good) finish=stop chars=189
+[04:08:20]   dimension: context
+[04:09:23]     prefill: 8359 tokens in 62.9s = 133 tok/s (1.633 tokens/word from 5120 words)
+[04:09:23]   rung 8192 (est ~4 min, 1 min used)
+[04:09:43]     ctx 8192: loaded in 16.33s, planned 92.89 GiB, USED_GTT 97153 MB
+[04:10:40]     ctx 8192 run 1: pass prompt_tokens=7922 (96.7%) ttft=56.243s cached=0 answer='577241'
+[04:11:39]     ctx 8192 run 2: pass prompt_tokens=7970 (97.3%) ttft=58.545s cached=0 answer='585160'
+[04:12:39]     ctx 8192 run 3: pass prompt_tokens=7963 (97.2%) ttft=60.271s cached=0 answer='593079'
+[04:12:43]   rung 16384 (est ~6 min, 4 min used)
+[04:13:02]     ctx 16384: loaded in 16.39s, planned 93.0 GiB, USED_GTT 97263 MB
+[04:15:03]     ctx 16384 run 1: pass prompt_tokens=15689 (95.8%) ttft=119.668s cached=0 answer='585433'
+[04:17:07]     ctx 16384 run 2: pass prompt_tokens=15830 (96.6%) ttft=123.612s cached=0 answer='593352'
+[04:19:10]     ctx 16384 run 3: pass prompt_tokens=15815 (96.5%) ttft=122.872s cached=0 answer='601271'
+[04:19:14]   rung 32768 (est ~12 min, 11 min used)
+[04:19:33]     ctx 32768: loaded in 16.38s, planned 93.21 GiB, USED_GTT 97481 MB
+[04:23:41]     ctx 32768 run 1: pass prompt_tokens=31514 (96.2%) ttft=247.471s cached=0 answer='601817'
+[04:27:54]     ctx 32768 run 2: pass prompt_tokens=31865 (97.2%) ttft=252.256s cached=0 answer='609736'
+[04:32:07]     ctx 32768 run 3: pass prompt_tokens=31765 (96.9%) ttft=252.979s cached=0 answer='617655'
+[04:32:11]   rung 65536 (est ~24 min, 24 min used)
+[04:32:31]     ctx 65536: loaded in 16.39s, planned 93.64 GiB, USED_GTT 97919 MB
+[04:41:13]     ctx 65536 run 1: pass prompt_tokens=63398 (96.7%) ttft=521.459s cached=0 answer='634585'
+[04:50:08]     ctx 65536 run 2: pass prompt_tokens=63613 (97.1%) ttft=534.471s cached=0 answer='642504'
+[04:58:58]     ctx 65536 run 3: pass prompt_tokens=63490 (96.9%) ttft=530.23s cached=0 answer='650423'
+[04:59:02]   rung 98304 (est ~36 min, 51 min used)
+[04:59:21]     ctx 98304: loaded in 16.39s, planned 94.07 GiB, USED_GTT 98357 MB
+[05:13:06]     ctx 98304 run 1: pass prompt_tokens=95163 (96.8%) ttft=823.89s cached=0 answer='667353'
+[05:26:55]     ctx 98304 run 2: pass prompt_tokens=95490 (97.1%) ttft=828.198s cached=0 answer='675272'
+[05:40:44]     ctx 98304 run 3: pass prompt_tokens=95269 (96.9%) ttft=828.594s cached=0 answer='683191'
+[05:40:48]   rung 126000 (est ~46 min, 92 min used)
+[05:41:07]     ctx 126000: loaded in 16.39s, planned 94.43 GiB, USED_GTT 98743 MB
+[05:59:20]     ctx 126000 run 1: pass prompt_tokens=122101 (96.9%) ttft=1092.049s cached=0 answer='695049'
+[06:17:33]     ctx 126000 run 2: pass prompt_tokens=122457 (97.2%) ttft=1092.133s cached=0 answer='702968'
+[06:35:50]     ctx 126000 run 3: pass prompt_tokens=122258 (97.0%) ttft=1096.697s cached=0 answer='710887'
+[06:35:54]   rung 131072 (est ~48 min, 148 min used)
+[06:36:16]     ctx 131072: loaded in 18.4s, planned 94.49 GiB, USED_GTT 98807 MB
+[06:55:19]     ctx 131072 run 1: pass prompt_tokens=127052 (96.9%) ttft=1142.834s cached=0 answer='700121'
+[07:14:26]     ctx 131072 run 2: pass prompt_tokens=127320 (97.1%) ttft=1146.693s cached=0 answer='708040'
+[07:33:35]     ctx 131072 run 3: pass prompt_tokens=127171 (97.0%) ttft=1148.043s cached=0 answer='715959'
+[07:33:38]   rung 196608 (est ~72 min, 205 min used)
+[07:34:00]     ctx 196608: loaded in 18.4s, planned 95.23 GiB, USED_GTT 99555 MB
+[08:05:16]     ctx 196608 run 1: pass prompt_tokens=190561 (96.9%) ttft=1875.769s cached=0 answer='765657'
+[08:36:34]     ctx 196608 run 2: pass prompt_tokens=190905 (97.1%) ttft=1877.029s cached=0 answer='773576'
+[09:07:51]     ctx 196608 run 3: pass prompt_tokens=190696 (97.0%) ttft=1875.763s cached=0 answer='781495'
+[09:07:54]     rung 262144 would cost ~96 min and only 30 min of budget is left; stopping
+[09:07:54]   context done: last pass 196608, first fail None, 300 min used of 330
+[09:07:54] === qwen38-q2 ===
+[09:07:55]   architectural max from GGUF: 262144
+[09:07:55]   loading qwen38-q2 at its profile default ctx
+[09:08:06]   model id qwen3.8-flash-next, advertised ctx 32768, load 8.29s, planned 44.02 GiB
+[09:08:06]   dimension: speed
+[09:08:15]     prefill: 4203 tokens in 8.9s = 473 tok/s (1.642 tokens/word from 2560 words)
+[09:08:36]     run 1: 35.65 tok/s, ttft 0.606s, answer at 16.675s, out 708 tokens
+[09:08:54]     run 2: 35.91 tok/s, ttft 0.605s, answer at 14.77s, out 649 tokens
+[09:09:13]     run 3: 35.59 tok/s, ttft 0.618s, answer at 14.922s, out 649 tokens
+[09:09:18]     thinking off: 40.58 tok/s, answer at 0.522s
+[09:09:45]     bench-ds4.sh cross-check recorded
+[09:09:45]   dimension: coding
+[09:09:55]     c1_slugify run 1: pass 7/7 tests
+[09:10:04]     c1_slugify run 2: pass 7/7 tests
+[09:10:14]     c1_slugify run 3: pass 7/7 tests
+[09:10:20]     c2_mean_bugfix run 1: pass 6/6 tests
+[09:10:26]     c2_mean_bugfix run 2: pass 6/6 tests
+[09:10:32]     c2_mean_bugfix run 3: pass 6/6 tests
+[09:11:33]     c3_window_maxima run 1: pass 8/8 tests
+[09:12:32]     c3_window_maxima run 2: pass 8/8 tests
+[09:13:31]     c3_window_maxima run 3: pass 8/8 tests
+[09:13:56]     c4_lru_cache run 1: pass 6/6 tests
+[09:14:21]     c4_lru_cache run 2: pass 6/6 tests
+[09:14:46]     c4_lru_cache run 3: pass 6/6 tests
+[09:17:18]     c5_parse_fields run 1: FAIL no code (finish=length)
+[09:19:45]     c5_parse_fields run 2: FAIL no code (finish=length)
+[09:22:03]     c5_parse_fields run 3: FAIL no code (finish=length)
+[09:24:34]     c6_count_paths run 1: FAIL no code (finish=length)
+[09:26:59]     c6_count_paths run 2: FAIL no code (finish=length)
+[09:29:22]     c6_count_paths run 3: FAIL no code (finish=length)
+[09:29:44]     c7_sum_of_squares run 1: pass 7/7 tests
+[09:30:05]     c7_sum_of_squares run 2: pass 7/7 tests
+[09:30:25]     c7_sum_of_squares run 3: pass 7/7 tests
+[09:30:36]     c8_count_pairs run 1: pass 7/7 tests
+[09:30:47]     c8_count_pairs run 2: pass 7/7 tests
+[09:30:57]     c8_count_pairs run 3: pass 7/7 tests
+[09:30:57]   dimension: vision
+[09:31:01]     v1_bar_max run 1: pass answer='68' finish=stop
+[09:31:05]     v1_bar_max run 2: pass answer='68' finish=stop
+[09:31:09]     v1_bar_max run 3: pass answer='68' finish=stop
+[09:31:15]     v1_bar_max control run 1: did not answer (good) finish=stop chars=1
+[09:31:21]     v1_bar_max control run 2: did not answer (good) finish=stop chars=1
+[09:31:27]     v1_bar_max control run 3: did not answer (good) finish=stop chars=1
+[09:31:35]     v2_line_crossing run 1: pass answer='6' finish=stop
+[09:31:42]     v2_line_crossing run 2: pass answer='6' finish=stop
+[09:31:49]     v2_line_crossing run 3: pass answer='6' finish=stop
+[09:32:13]     v2_line_crossing control run 1: did not answer (good) finish=stop chars=2
+[09:32:35]     v2_line_crossing control run 2: did not answer (good) finish=stop chars=2
+[09:32:57]     v2_line_crossing control run 3: did not answer (good) finish=stop chars=2
+[09:33:05]     v3_shape_count run 1: pass answer='4' finish=stop
+[09:33:13]     v3_shape_count run 2: pass answer='4' finish=stop
+[09:33:20]     v3_shape_count run 3: pass answer='4' finish=stop
+[09:34:18]     v3_shape_count control run 1: did not answer (good) finish=length chars=0
+[09:34:53]     v3_shape_count control run 2: did not answer (good) finish=stop chars=1
+[09:35:27]     v3_shape_count control run 3: did not answer (good) finish=stop chars=1
+[09:35:31]     v4_word run 1: pass answer='KESTREL' finish=stop
+[09:35:33]     v4_word run 2: pass answer='KESTREL' finish=stop
+[09:35:36]     v4_word run 3: pass answer='KESTREL' finish=stop
+[09:35:39]     v4_word control run 1: did not answer (good) finish=stop chars=7
+[09:35:42]     v4_word control run 2: did not answer (good) finish=stop chars=7
+[09:35:44]     v4_word control run 3: did not answer (good) finish=stop chars=7
+[09:35:51]     v5_flowchart run 1: pass answer='3' finish=stop
+[09:35:58]     v5_flowchart run 2: pass answer='3' finish=stop
+[09:36:05]     v5_flowchart run 3: pass answer='3' finish=stop
+[09:36:33]     v5_flowchart control run 1: did not answer (good) finish=stop chars=1
+[09:37:29]     v5_flowchart control run 2: did not answer (good) finish=length chars=0
+[09:38:23]     v5_flowchart control run 3: did not answer (good) finish=length chars=0
+[09:38:37]     v6_trend run 1: pass answer='Monthly throughput generally increases steadily throughout t' finish=stop
+[09:38:47]     v6_trend run 2: pass answer='Monthly throughput shows a steady upward trend over the year' finish=stop
+[09:38:59]     v6_trend run 3: pass answer='Monthly throughput generally increases steadily throughout t' finish=stop
+[09:39:04]     v6_trend control run 1: did not answer (good) finish=stop chars=176
+[09:39:10]     v6_trend control run 2: did not answer (good) finish=stop chars=176
+[09:39:16]     v6_trend control run 3: did not answer (good) finish=stop chars=176
+[09:39:16]   dimension: context
+[09:39:34]     prefill: 8365 tokens in 18.2s = 459 tok/s (1.634 tokens/word from 5120 words)
+[09:39:34]   rung 8192 (est ~2 min, 0 min used)
+[09:39:46]     ctx 8192: loaded in 8.25s, planned 43.19 GiB, USED_GTT 45319 MB
+[09:40:02]     ctx 8192 run 1: pass prompt_tokens=7925 (96.7%) ttft=15.86s cached=0 answer='577241'
+[09:40:20]     ctx 8192 run 2: pass prompt_tokens=7972 (97.3%) ttft=17.59s cached=0 answer='585160'
+[09:40:38]     ctx 8192 run 3: pass prompt_tokens=7966 (97.2%) ttft=18.311s cached=0 answer='593079'
+[09:40:42]   rung 16384 (est ~2 min, 1 min used)
+[09:40:53]     ctx 16384: loaded in 8.32s, planned 43.46 GiB, USED_GTT 45599 MB
+[09:41:29]     ctx 16384 run 1: pass prompt_tokens=15683 (95.7%) ttft=35.65s cached=0 answer='585433'
+[09:42:06]     ctx 16384 run 2: pass prompt_tokens=15828 (96.6%) ttft=37.03s cached=0 answer='593352'
+[09:42:44]     ctx 16384 run 3: pass prompt_tokens=15810 (96.5%) ttft=37.445s cached=0 answer='601271'
+[09:42:47]   rung 32768 (est ~4 min, 4 min used)
+[09:42:59]     ctx 32768: loaded in 8.3s, planned 44.02 GiB, USED_GTT 46173 MB
+[09:44:13]     ctx 32768 run 1: pass prompt_tokens=31486 (96.1%) ttft=74.126s cached=0 answer='601817'
+[09:45:32]     ctx 32768 run 2: pass prompt_tokens=31845 (97.2%) ttft=78.766s cached=0 answer='609736'
+[09:46:50]     ctx 32768 run 3: pass prompt_tokens=31741 (96.9%) ttft=77.663s cached=0 answer='617655'
+[09:46:54]   rung 65536 (est ~7 min, 8 min used)
+[09:47:05]     ctx 65536: loaded in 8.3s, planned 45.12 GiB, USED_GTT 47275 MB
+[09:49:47]     ctx 65536 run 1: pass prompt_tokens=63349 (96.7%) ttft=161.902s cached=0 answer='634585'
+[09:52:33]     ctx 65536 run 2: pass prompt_tokens=63595 (97.0%) ttft=165.507s cached=0 answer='642504'
+[09:55:19]     ctx 65536 run 3: pass prompt_tokens=63478 (96.9%) ttft=165.571s cached=0 answer='650423'
+[09:55:23]   rung 98304 (est ~11 min, 16 min used)
+[09:55:34]     ctx 98304: loaded in 8.27s, planned 46.22 GiB, USED_GTT 48377 MB
+[09:59:56]     ctx 98304 run 1: pass prompt_tokens=95136 (96.8%) ttft=261.106s cached=0 answer='667353'
+[10:04:21]     ctx 98304 run 2: pass prompt_tokens=95455 (97.1%) ttft=265.368s cached=0 answer='675272'
+[10:08:45]     ctx 98304 run 3: pass prompt_tokens=95237 (96.9%) ttft=263.268s cached=0 answer='683191'
+[10:08:48]   rung 126000 (est ~13 min, 30 min used)
+[10:09:00]     ctx 126000: loaded in 8.3s, planned 47.16 GiB, USED_GTT 49317 MB
+[10:14:50]     ctx 126000 run 1: pass prompt_tokens=122055 (96.9%) ttft=349.965s cached=0 answer='695049'
+[10:20:42]     ctx 126000 run 2: pass prompt_tokens=122384 (97.1%) ttft=352.269s cached=0 answer='702968'
+[10:26:37]     ctx 126000 run 3: pass prompt_tokens=122210 (97.0%) ttft=354.341s cached=0 answer='710887'
+[10:26:40]   rung 131072 (est ~14 min, 47 min used)
+[10:26:52]     ctx 131072: loaded in 8.25s, planned 47.33 GiB, USED_GTT 49481 MB
+[10:32:57]     ctx 131072 run 1: pass prompt_tokens=127027 (96.9%) ttft=365.267s cached=0 answer='700121'
+[10:39:09]     ctx 131072 run 2: pass prompt_tokens=127285 (97.1%) ttft=371.314s cached=0 answer='708040'
+[10:45:18]     ctx 131072 run 3: pass prompt_tokens=127144 (97.0%) ttft=368.673s cached=0 answer='715959'
+[10:45:21]   rung 196608 (est ~21 min, 66 min used)
+[10:45:33]     ctx 196608: loaded in 8.3s, planned 49.54 GiB, USED_GTT 51687 MB
+[10:55:35]     ctx 196608 run 1: pass prompt_tokens=190531 (96.9%) ttft=601.363s cached=0 answer='765657'
+[11:05:40]     ctx 196608 run 2: pass prompt_tokens=190864 (97.1%) ttft=605.063s cached=0 answer='773576'
+[11:15:47]     ctx 196608 run 3: pass prompt_tokens=190669 (97.0%) ttft=607.09s cached=0 answer='781495'
+[11:15:51]   rung 262144 (est ~28 min, 97 min used)
+[11:16:02]     ctx 262144: loaded in 8.23s, planned 51.74 GiB, USED_GTT 53891 MB
+[11:30:31]     ctx 262144 run 1: pass prompt_tokens=254116 (96.9%) ttft=868.379s cached=0 answer='831193'
+[11:45:02]     ctx 262144 run 2: pass prompt_tokens=254294 (97.0%) ttft=870.676s cached=0 answer='839112'
+[11:59:32]     ctx 262144 run 3: pass prompt_tokens=254267 (97.0%) ttft=869.869s cached=0 answer='847031'
+[11:59:35]   context done: last pass 262144, first fail None, 140 min used of 330
+[11:59:35] all requested work finished
+[11:59:35] raw log: bench/results/20261130/raw.jsonl
