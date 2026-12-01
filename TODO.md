@@ -304,8 +304,11 @@ architectural window, at the cost of long thinking and two reasoning runaways on
 the coding tasks. No model is good for a task that is long and interactive at
 once.
 
-### Stage 18 — subjective benchmark — `[not_started]`
+### Stage 18 — subjective benchmark — `[in_progress]`
 `tasks/20261129-benchmark_subjective.md`. Human-judged through a blind packet.
+Harness built (`bench/run_subjective.py`, `bench/unblind_subjective.py`, 11 cases
+in `bench/cases/subjective/cases.json`); both self-tests pass. Answer generation
+running.
 
 ## Out of scope
 

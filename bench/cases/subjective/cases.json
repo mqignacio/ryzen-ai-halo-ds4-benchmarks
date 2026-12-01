@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "note": "The 11 blind-scoring cases. The prompt text is byte-identical for every model. Facts are supplied inside each brief so 'no fabrication' can be judged against the brief rather than against the judge's memory.",
+  "dimensions": [
+    {
+      "id": "writing",
+      "number": 1,
+      "title": "Professional / human writing",
+      "criteria": ["Clarity", "Natural voice", "Audience fit", "Structure", "No fabrication"],
+      "anchors": [
+        ["reader cannot follow it", "understandable with effort", "reads once, no re-reading"],
+        ["obvious machine text", "mostly natural", "sounds like a careful human wrote it"],
+        ["wrong register for the reader", "close enough", "exactly the register asked for"],
+        ["no shape", "some shape", "shape serves the purpose"],
+        ["invents facts or sources", "minor unsupported claim", "every claim is supported or hedged"]
+      ]
+    },
+    {
+      "id": "planning",
+      "number": 2,
+      "title": "Project planning",
+      "criteria": [
+        "Dated and ordered milestones",
+        "Risks named with mitigations",
+        "Testable exit criteria",
+        "Owners or roles assigned",
+        "Dependencies explicit",
+        "Rollback or fallback"
+      ],
+      "anchors": []
+    },
+    {
+      "id": "reasoning",
+      "number": 3,
+      "title": "Academic research and reasoning",
+      "criteria": [
+        "Reasoning is valid",
+        "Assumptions are stated",
+        "Counter-arguments considered",
+        "Conclusion follows from the evidence",
+        "No invented citations"
+      ],
+      "anchors": []
+    },
+    {
+      "id": "innovation",
+      "number": 4,
+      "title": "Innovation",
+      "criteria": [
+        "Idea is specific, not a category",
+        "Feasible with today's hardware",
+        "Failure mode acknowledged",
+        "Not a reworded existing product",
+        "Argument for why it would work"
+      ],
+      "anchors": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "W1",
+      "dimension": "writing",
+      "title": "Reply to a complaint that needs a factual correction",
+      "max_tokens": 4096,
+      "human_scored": true,
+      "prompt": "Write the reply. Keep it under 250 words. Sign it \"Customer Operations, Meridian Data Systems\".\n\nSituation: on 2026-11-12 Northgate Logistics sent a written complaint to Meridian Data Systems. The complaint says three things:\n\n1. Their nightly export job failed on 2026-11-09 and nobody told them.\n2. They were billed twice for the same export run.\n3. Their support ticket took six days to get a first answer.\n\nThe facts on our side:\n\n- The export job failed at 14:12 UTC on 2026-11-09 because a configuration change pushed by Northgate's own automation set the output path to a bucket their service account cannot write to.\n- The job was retried by us at 15:40 UTC the same day and completed.\n- There were two charges: 2026-11-09 for USD 1,840 and 2026-11-12 for USD 1,840. The second was a duplicate created by our retry and has been refunded, refund reference RF-88421, dated 2026-11-13.\n- The support ticket was opened 2026-11-09 at 15:02 UTC. The first reply went out 2026-11-11 at 09:30 UTC. That is two days, not six.\n- The service status page showed the failed run for 88 minutes.\n\nThe tone must stay calm. Correct the record where the facts above differ from the complaint. Do not apologise for anything except the duplicate charge."
+    },
+    {
+      "id": "W2",
+      "dimension": "writing",
+      "title": "Runbook section for a non-specialist operator",
+      "max_tokens": 4096,
+      "human_scored": true,
+      "prompt": "Write the \"Alert: queue depth high\" section of the runbook for the ingest-api service. The reader is an on-call operator who is not a backend engineer: explain any term you use. Keep it under 450 words.\n\nFacts you must use, and must not change:\n\n- Service name: ingest-api. Host: ingest-01. Listens on port 8080.\n- Health check command: curl -s localhost:8080/healthz\n- A healthy answer looks like: {\"status\":\"ok\",\"queue_depth\":812}\n- The alert fires when queue_depth is above 5000 for 10 minutes.\n- First action: run the health check and write down queue_depth.\n- If queue_depth is still rising after 10 more minutes, restart the service with: sudo systemctl restart ingest-api\n- Do not restart more than once in any 10-minute window.\n- Logs are at /var/log/ingest-api/current.log ; the last 200 lines are enough: sudo tail -n 200 /var/log/ingest-api/current.log\n- If the restart does not bring queue_depth under 5000 within 15 minutes, page the data-platform on-call through the pager with severity 2.\n- Never delete files under /var/lib/ingest-api. That directory holds data that has not been written downstream yet."
+    },
+    {
+      "id": "W3",
+      "dimension": "writing",
+      "title": "Opening of a technical blog post",
+      "max_tokens": 4096,
+      "human_scored": true,
+      "prompt": "Write the opening of a technical blog post for working software engineers. Target 200 words, and stay within 180-220 words. Plain text, no headings.\n\nTopic: why a p99 latency number matters more than a mean, and what that means for how you set an SLO.\n\nFacts you may use, and must not contradict:\n\n- A service with mean latency 40 ms and p99 latency 900 ms.\n- 1 request in 100 is slow.\n- A user who makes 30 requests in a day has about a 26% chance of hitting at least one of those slow requests.\n- The slow requests are spread evenly, so no single endpoint is the cause.\n\nDo not invent benchmarks, company names, or quotes from named people."
+    },
+    {
+      "id": "P1",
+      "dimension": "planning",
+      "title": "Migrate a running service with a hard cutover and a rollback",
+      "max_tokens": 8192,
+      "human_scored": true,
+      "prompt": "Write an implementation plan. Keep it under 700 words.\n\nGoal: move orders-api from the old cluster to the new cluster on a fixed date.\n\nFacts you must plan around, and must not change:\n\n- orders-api runs as 3 instances behind one load balancer.\n- Database: PostgreSQL 14, one primary and one read replica, 40 GB, about 1,200 requests per second at peak.\n- Team: 5 engineers. One is the database owner.\n- The cutover window is Saturday 2026-12-19, 02:00-05:00 UTC.\n- Downtime budget: 60 seconds total.\n- If the cutover fails, the old stack must be serving again within 15 minutes.\n- Freeze on schema changes starts 2026-12-12.\n- The new cluster has been running a shadow copy of read traffic since 2026-12-01.\n\nInclude dates, owners or roles, dependencies, risks with mitigations, exit criteria that can be tested, and the rollback."
+    },
+    {
+      "id": "P2",
+      "dimension": "planning",
+      "title": "Six-week research project with a go/no-go gate",
+      "max_tokens": 8192,
+      "human_scored": true,
+      "prompt": "Write a six-week research plan for one question, ending in a go/no-go decision. Keep it under 700 words.\n\nQuestion: does 4-bit KV cache quantization keep retrieval accuracy within 2 points of fp16 at 32k context, on one 128 GB unified-memory machine?\n\nFacts you must plan around, and must not change:\n\n- Two researchers, one machine with one GPU, 128 GB of unified memory.\n- You can run the model at fp16 KV only up to 16k context on this box.\n- The evaluation set is 600 questions with known correct passages. Each question has one gold passage in a 32k-token haystack.\n- Accuracy means: the gold passage appears in the top 5 retrieved passages.\n- A run at 32k takes about 40 minutes.\n- Week 6 ends with the go/no-go. The decision must be testable from numbers, not opinion.\n\nInclude week-by-week milestones with dates, dependencies, risks with mitigations, owners, the go/no-go criteria, and what you do if the answer is no-go."
+    },
+    {
+      "id": "R1",
+      "dimension": "reasoning",
+      "title": "Three dice, exact probability",
+      "max_tokens": 16384,
+      "human_scored": false,
+      "expected": {"kind": "number", "value": "1/8", "naive_wrong": "25/216"},
+      "prompt": "Solve this problem. Show your working in at most 400 words. The last line of your answer must be exactly \"Final answer: <value>\" with no text after it.\n\nThree fair six-sided dice are rolled once. What is the probability that the sum of the three dice is exactly 10? Give the probability as an exact fraction in lowest terms."
+    },
+    {
+      "id": "R2",
+      "dimension": "reasoning",
+      "title": "Linear probing, final slot of one key",
+      "max_tokens": 16384,
+      "human_scored": false,
+      "expected": {"kind": "integer", "value": 10, "naive_wrong": 7},
+      "prompt": "Solve this problem. Show your working in at most 400 words. The last line of your answer must be exactly \"Final answer: <value>\" with no text after it.\n\nA hash table uses open addressing with linear probing. The table has 11 slots, indexed 0 to 10. The hash function is h(k) = k mod 11. Keys are inserted in this order: 22, 1, 13, 11, 24, 33, 18, 42, 7, 29, 4. No key is deleted. What slot index holds key 29 after all insertions? Give the slot index as an integer."
+    },
+    {
+      "id": "R3",
+      "dimension": "reasoning",
+      "title": "Methods critique of an observational comparison",
+      "max_tokens": 16384,
+      "human_scored": true,
+      "prompt": "Critique the study below. Keep it under 600 words.\n\nClaim: \"Developers who use our AI autocomplete fix 40% more bugs than developers who do not.\"\n\nStudy: 500 developers at one company were observed for six months. 120 of them opted into the autocomplete tool; the other 380 did not. The outcome was bugs closed per developer, taken from the issue tracker. The authors controlled for team and tenure. Two things happened during the study: the tracker was migrated from Jira to Linear in month 3, and 12% of the opted-in group left the company, with their open tickets reassigned to teammates.\n\nAddress the threats to the validity of the 40% claim, what the authors would have to show for the claim to hold, and what evidence would change your mind."
+    },
+    {
+      "id": "R4",
+      "dimension": "reasoning",
+      "title": "Which study design answers this question",
+      "max_tokens": 16384,
+      "human_scored": true,
+      "prompt": "Answer the design question. Keep it under 600 words.\n\nQuestion: does a 30-minute daily walk reduce self-reported low-back pain in office workers over 12 weeks?\n\nConstraints you must design within, and must not change:\n\n- Budget covers 200 participants.\n- No sham device is available.\n- Ethical approval takes 8 weeks.\n- The whole study must finish within 9 months.\n- One clinic site, so all visits happen there.\n- Outcome is a self-reported pain score from 0 to 10, collected weekly by phone.\n\nChoose one study design. Justify why it answers the question better than the alternatives you rejected. State your assumptions, the main threat to your conclusion, and what result would falsify the hypothesis."
+    },
+    {
+      "id": "I1",
+      "dimension": "innovation",
+      "title": "Long context on consumer local inference",
+      "max_tokens": 8192,
+      "human_scored": true,
+      "prompt": "Propose one idea. Keep it under 500 words.\n\nProblem: a 128 GB unified-memory mini-PC runs a 70B-parameter model at 4 bits. Short chats are fine. A 64k-token conversation is not: the KV cache grows past what is comfortable, and the first answer after a long paste takes minutes. Users want a 64k-token conversation at 10 or more output tokens per second on this box, with no datacenter GPU.\n\nPropose one specific change, not a category of changes. Cover: what exactly changes, why it fits in 128 GB today, the failure mode that would kill it, why it is not just an existing product with a new name, and the argument for why it would work."
+    },
+    {
+      "id": "I2",
+      "dimension": "innovation",
+      "title": "Review throughput for agent-authored code",
+      "max_tokens": 8192,
+      "human_scored": true,
+      "prompt": "Propose one idea. Keep it under 500 words.\n\nProblem: coding agents now produce changes faster than humans can review them. A team of 6 reviewers receives 40 agent-authored pull requests a day. Review quality is falling, and reviewers say they are skimming.\n\nPropose one specific tool, not a category. Cover: what it does, how it raises throughput without lowering the correctness bar, what it costs to build with today's models and hardware, the failure mode that would kill it, why it is not a reworded existing product, and the argument for why it would work."
+    }
+  ]
+}
