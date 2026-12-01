@@ -9,6 +9,8 @@ Rules:
 - A value may be wrapped in double quotes. A quoted value may contain spaces
   and `=` signs. The quotes are removed from the result.
 - A segment with no `=` at all is malformed: raise `ValueError`.
+- A segment that opens a double quote and never closes it is also malformed:
+  raise `ValueError`.
 - An empty line returns `{}`.
 - Keys and values are returned as strings, unchanged apart from the quotes.
 

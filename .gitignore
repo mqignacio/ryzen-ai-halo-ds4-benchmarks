@@ -12,8 +12,8 @@ logs/
 
 # Local scratch
 .tmp/
-# The benchmark driver log is evidence, keep it even though *.log is ignored
-!bench/results/*/run.log
+# Benchmark logs are evidence, keep them even though *.log is ignored
+!bench/results/*/*.log
 
 # Python bytecode
 __pycache__/

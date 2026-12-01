@@ -169,7 +169,27 @@ def speed_facts(rows):
 
 
 def coding_facts(rows):
+    """Coding results, using only the newest prompt revision for each case.
+
+    c5 and c6 were revised after the first pass (v1 -> v2): c5 never said what
+    an unclosed quote does, and c6's title prescribed recursion, which two
+    models could not reconcile with the robustness requirement. Both cases were
+    re-run on all three models, so every model is compared on the same prompt.
+    """
     cases = sorted({r.get("case_id") for r in rows if r.get("dimension") == "coding"})
+    all_coding_rows = [r for r in rows if r.get("dimension") == "coding"]
+    newest = {}
+    for r in rows:
+        if r.get("dimension") != "coding":
+            continue
+        key = (r.get("model_profile"), r.get("case_id"))
+        version = (r.get("params") or {}).get("prompt_version", "v1")
+        if key not in newest or version > newest[key]:
+            newest[key] = version
+    rows = [r for r in rows
+            if r.get("dimension") != "coding"
+            or (r.get("params") or {}).get("prompt_version", "v1")
+            == newest[(r.get("model_profile"), r.get("case_id"))]]
     per = {}
     for profile in profile_order(rows):
         prows = [r for r in rows if r.get("model_profile") == profile
@@ -197,7 +217,53 @@ def coding_facts(rows):
         }
     all_failed = [case for case in cases
                   if sum(per[p]["cases"].get(case, {}).get("passes", 0) for p in per) == 0]
-    return {"cases": cases, "per": per, "all_failed": all_failed}
+
+    revised = {}
+    for case in cases:
+        versions = {(r.get("params") or {}).get("prompt_version", "v1")
+                    for r in all_coding_rows if r.get("case_id") == case}
+        if versions - {"v1"}:
+            per_version = {}
+            for version in sorted(versions):
+                per_version[version] = {}
+                for p in per:
+                    vr = [r for r in all_coding_rows
+                          if r.get("case_id") == case
+                          and r.get("model_profile") == p
+                          and (r.get("params") or {}).get("prompt_version", "v1") == version
+                          and (r.get("run") or 0) >= 1]
+                    per_version[version][p] = {
+                        "passes": sum(1 for r in vr if r.get("verdict") == "pass"),
+                        "runs": len(vr)}
+            revised[case] = per_version
+    return {"cases": cases, "per": per, "all_failed": all_failed, "revised": revised,
+            "newest": newest}
+
+
+def determinism_facts(rows):
+    """How many cells produced byte-identical answers on every run.
+
+    With thinking on the server ignores client sampling knobs, so repeated runs
+    are repeats, not independent samples. Reporting the spread without this
+    number would overstate how much the runs say.
+    """
+    cells = {}
+    for r in rows:
+        if r.get("dimension") not in ("coding", "vision", "speed"):
+            continue
+        if (r.get("run") or 0) < 1:
+            continue
+        key = (r.get("model_profile"), r.get("dimension"), r.get("case_id"))
+        cells.setdefault(key, []).append(r.get("response_text") or "")
+    repeated = {k: v for k, v in cells.items() if len(v) >= 2}
+    identical = sum(1 for v in repeated.values() if len(set(v)) == 1)
+    per_dim = {}
+    for (profile, dim, case), texts in repeated.items():
+        entry = per_dim.setdefault(dim, [0, 0])
+        entry[1] += 1
+        if len(set(texts)) == 1:
+            entry[0] += 1
+    return {"identical": identical, "cells": len(repeated), "per_dim": per_dim}
 
 
 def vision_facts(rows):
@@ -398,31 +464,138 @@ def render_vision_controls(vision, profiles):
     return table(headers, rows)
 
 
-def render_failures(rows, profiles):
+def render_failures(rows, profiles, newest_version):
+    """Failures, counting only rows the score uses.
+
+    Superseded prompt revisions are excluded so the counts match the tables, and
+    control runs are excluded from the truncation summary because a control that
+    burns the budget on a missing image is the expected, benign outcome.
+    """
+    kept = []
+    for r in rows:
+        if r.get("dimension") == "coding":
+            if (r.get("params") or {}).get("prompt_version", "v1") != newest_version.get(
+                    (r.get("model_profile"), r.get("case_id")), "v1"):
+                continue
+        kept.append(r)
+
     buckets = {}
-    for row in rows:
+    for row in kept:
         verdict = row.get("verdict")
         if verdict in ("pass", "ok", None):
             continue
-        reason = (row.get("fail_reason") or verdict or "unknown")[:70]
-        key = (row.get("model_profile"), row.get("dimension"), verdict, reason)
+        reason = row.get("fail_reason")
+        if not reason:
+            grader = row.get("grader") or {}
+            if grader:
+                reason = f"grader said {grader.get('verdict')}: {grader.get('reason', '')[:110]}"
+            else:
+                reason = row.get("score_detail") or verdict
+        key = (row.get("model_profile"), row.get("dimension"), verdict, str(reason)[:70])
         buckets[key] = buckets.get(key, 0) + 1
+
     if not buckets:
         return "No failures were recorded."
     headers = ["Model", "Dimension", "Verdict", "Reason", "Count"]
     out = [table(headers, [[LABEL.get(k[0], k[0]), k[1], k[2], k[3], v]
-                           for k, v in sorted(buckets.items(), key=lambda kv: (str(kv[0][0]), kv[0][1], kv[0][3]))])]
+                           for k, v in sorted(buckets.items(),
+                                              key=lambda kv: (str(kv[0][0]), kv[0][1], kv[0][3]))])]
 
-    trunc = [r for r in rows if r.get("finish_reason") == "length"]
-    if trunc:
+    real = [r for r in kept
+            if r.get("finish_reason") == "length"
+            and not (r.get("case_id") or "").endswith("_control")]
+    if real:
         per = {}
-        for r in trunc:
+        for r in real:
             key = (r.get("model_profile"), r.get("dimension"))
             per[key] = per.get(key, 0) + 1
-        out.append("\nAnswers that hit `max_tokens` (`finish_reason: length`): " +
+        out.append("\nAnswers that hit `max_tokens` (`finish_reason: length`), controls "
+                   "excluded: " +
                    ", ".join(f"{LABEL.get(k[0], k[0])} / {k[1]}: {v}"
                              for k, v in sorted(per.items(), key=lambda kv: str(kv[0]))))
+
+    ctrl_trunc = [r for r in kept
+                  if r.get("finish_reason") == "length"
+                  and (r.get("case_id") or "").endswith("_control")]
+    if ctrl_trunc:
+        out.append(f"{len(ctrl_trunc)} control runs also hit the cap. That is expected: "
+                   f"with no image the model reasons about the missing image until the "
+                   f"budget ends, which counts as a control pass because it did not "
+                   f"answer the question.")
     return "\n\n".join(out)
+
+
+def render_prompt_note(coding, profiles):
+    if not coding["revised"]:
+        return "No task prompt was revised after the run."
+    lines = ["Two task prompts were revised after the first pass and both cases were "
+             "re-run on all three models, so every model is compared on the same "
+             "prompt. The first-pass scores are shown beside the revised ones:"]
+    for case, per_version in coding["revised"].items():
+        parts = []
+        for version in sorted(per_version):
+            cells = ", ".join(f"{LABEL.get(p, p).split(' (')[0]} {d['passes']}/{d['runs']}"
+                              for p, d in per_version[version].items())
+            parts.append(f"**{version}**: {cells}")
+        lines.append(f"- `{case}` — " + " · ".join(parts))
+
+        versions = sorted(per_version)
+        if len(versions) >= 2:
+            before, after = per_version[versions[0]], per_version[versions[-1]]
+            changed = [p for p in before if before[p]["passes"] != after[p]["passes"]]
+            if changed:
+                lines.append("  The revision changed the result for " +
+                             ", ".join(LABEL.get(p, p) for p in changed) + ".")
+            else:
+                lines.append("  **The revision changed nothing for any model**, so the "
+                             "defect it closed was not the cause of the failures.")
+
+    lines.append("What was wrong: `c5` never said what an unclosed double quote should "
+                 "do, and `c6`'s title prescribed recursion, which collides with the "
+                 "requirement to handle grids up to 100x100. The `c5` diagnosis came "
+                 "from the captured reasoning and turned out not to explain the loop; "
+                 "the 8192-token follow-up in the next section shows the loop survives a doubled cap.")
+    return "\n".join(lines)
+
+
+def render_coding_cap_note(rows, profiles, newest_version):
+    """How often the coding cap was the binding constraint, per model.
+
+    Only rows from the newest prompt revision count, otherwise superseded runs
+    are double-counted against a denominator that does not match the score.
+    """
+    lines = []
+    for p in profiles:
+        prows = [r for r in rows if r.get("model_profile") == p
+                 and r.get("dimension") == "coding" and (r.get("run") or 0) >= 1
+                 and (r.get("params") or {}).get("prompt_version", "v1")
+                 == newest_version.get((p, r.get("case_id")), "v1")]
+        truncated = [r for r in prows if r.get("finish_reason") == "length"]
+        if not prows:
+            continue
+        lines.append(f"- **{LABEL.get(p, p)}**: {len(truncated)} of {len(prows)} task runs "
+                     f"hit the cap (`finish_reason: length`) and produced no code.")
+    lines.append("")
+    lines.append("A follow-up at `max_tokens` 8192 (one run per task, recorded in "
+                 "`diagnostic-loops.md`) separates the two causes: `c5` still produced no "
+                 "code on V4 Flash Vision and Qwen3.8 with 32,179 and 34,648 reasoning "
+                 "chars, so that is a real reasoning loop on that task, not a cap "
+                 "artifact. `c6` converged and passed on both models at 8192, so its "
+                 "4096-token failures were the cap cutting off a runaway reasoning path "
+                 "that converges when given room.")
+    return "\n".join(lines)
+
+
+def render_determinism_note(det):
+    if not det["cells"]:
+        return "No repeated cells to compare."
+    parts = ", ".join(f"{dim} {v[0]}/{v[1]}" for dim, v in sorted(det["per_dim"].items()))
+    return (f"**{det['identical']} of {det['cells']} repeated cells produced "
+            f"byte-identical answers on every run** ({parts}). The server ignores "
+            f"client sampling knobs while thinking is on, so three runs of a "
+            f"thinking-on cell are repeats of one deterministic answer, not three "
+            f"independent samples. The spreads reported here measure run-to-run "
+            f"stability; they are not sampling variance.")
 
 
 def build_notes(ctx, speed, coding, vision, profiles):
@@ -451,6 +624,22 @@ def build_notes(ctx, speed, coding, vision, profiles):
             ctx_notes.append(f"**{name}**: no context rung passed the needle test.")
     if not ctx_notes:
         ctx_notes.append("No context results were recorded.")
+
+    loaded = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
+                 if r["attempts"] > 0)
+    loaded_failed = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
+                        if r["attempts"] > 0 and r["passes"] == 0)
+    load_failed = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
+                      if r["load_failed"])
+    ctx_notes.append(
+        f"Across all three models, {loaded} rungs loaded and ran the needle test, "
+        f"{load_failed} rungs failed to load, and {loaded_failed} rungs loaded but "
+        f"failed the needle test. A rung that loads is therefore reported separately "
+        f"from a rung that answers correctly, and in this run no rung loaded and then "
+        f"answered wrongly." if loaded_failed == 0 else
+        f"Across all three models, {loaded} rungs loaded and ran the needle test, "
+        f"{load_failed} rungs failed to load, and {loaded_failed} rungs loaded but "
+        f"failed the needle test.")
 
     for p in profiles:
         s = speed.get(p, {})
@@ -486,8 +675,9 @@ def build_notes(ctx, speed, coding, vision, profiles):
         graded = [c for c in v["cases"].values() if c.get("grader")]
         extra = ""
         if graded:
+            g = graded[0]
             extra = (f" The free-text case was graded by the aiand model: "
-                     f"{graded[0]['grader']}.")
+                     f"**{g['grader']}** — {g.get('grader_reason') or 'no reason recorded'}")
         vision_notes.append(f"**{LABEL.get(p, p)}**: {v['passes']}/{v['runs']} image runs passed "
                             f"({fmt((v['rate'] or 0) * 100, 0)}%).{extra}")
     if not vision_notes:
@@ -527,7 +717,8 @@ def main():
     ap.add_argument("--context-budget", type=int, default=330)
     ap.add_argument("--needle-max-tokens", type=int, default=32)
     ap.add_argument("--speed-max-tokens", type=int, default=1200)
-    ap.add_argument("--vision-max-tokens", type=int, default=1024)
+    ap.add_argument("--vision-max-tokens", type=int, default=1536)
+    ap.add_argument("--coding-max-tokens", type=int, default=4096)
     args = ap.parse_args()
 
     raw_path = os.path.join(args.results_dir, "raw.jsonl")
@@ -544,6 +735,7 @@ def main():
     speed = speed_facts(rows)
     coding = coding_facts(rows)
     vision = vision_facts(rows)
+    det = determinism_facts(rows)
     ctx_notes, speed_notes, coding_notes, vision_notes, usage, summary_notes = build_notes(
         ctx, speed, coding, vision, profiles)
 
@@ -574,6 +766,7 @@ def main():
         "NEEDLE_MAX_TOKENS": args.needle_max_tokens,
         "SPEED_MAX_TOKENS": args.speed_max_tokens,
         "VISION_MAX_TOKENS": args.vision_max_tokens,
+        "CODING_MAX_TOKENS": args.coding_max_tokens,
         "SUMMARY_TABLE": render_summary(ctx, speed, coding, vision, profiles),
         "SUMMARY_NOTES": summary_notes,
         "CONTEXT_TABLE": render_context(ctx, profiles),
@@ -585,10 +778,13 @@ def main():
         "CODING_TABLE": render_coding(coding, profiles),
         "CODING_TASK_TABLE": render_coding_tasks(coding, profiles),
         "CODING_NOTES": coding_notes,
+        "CODING_PROMPT_NOTE": render_prompt_note(coding, profiles),
+        "CODING_CAP_NOTE": render_coding_cap_note(rows, profiles, coding["newest"]),
         "VISION_TABLE": render_vision(vision, profiles),
         "VISION_CONTROL_TABLE": render_vision_controls(vision, profiles),
         "VISION_NOTES": vision_notes,
-        "FAILURES": render_failures(rows, profiles),
+        "FAILURES": render_failures(rows, profiles, coding["newest"]),
+        "DETERMINISM_NOTE": render_determinism_note(det),
         "USAGE_LINES": usage,
     }
 

@@ -62,6 +62,13 @@ every attempt.
 
 {{CONTEXT_TABLE}}
 
+Two notes on reading this table. "Prefill at max" and "First answer at max" are
+the same number because the needle run has thinking off, so the first answer
+token follows the prefill almost immediately. `USED_GTT` is sampled from
+`amd-smi` right after the server reports ready and it includes pages the previous
+container had not yet released, so it is not monotonic in ctx; the planned GiB
+figure parsed from the server's own log is the reliable memory number.
+
 ### Every attempt
 
 {{CONTEXT_DETAIL}}
@@ -97,9 +104,9 @@ speed is measured once per model with a fixed ~4k-token prompt.
 **Method.** Eight original tasks written for this benchmark, in
 `bench/cases/coding/`. No HumanEval or MBPP items are used, so a memorised
 answer cannot inflate the score. The tasks cover string handling, a bug fix in
-given code, an off-by-one edge case, a small data structure, parsing, recursion
-with a base case, integer precision, and one task where the obvious solution is
-O(n^2) and must be improved.
+given code, an off-by-one edge case, a small data structure, parsing, path
+counting on a grid, integer precision, and one task where the obvious solution
+is O(n^2) and must be improved.
 
 Each run is single shot: one prompt, one answer, no repair loop. The code is
 extracted from the fenced block and the hidden tests run under `python3` in a
@@ -114,6 +121,17 @@ to pass a correct solution and to fail a wrong one by
 {{CODING_TASK_TABLE}}
 
 {{CODING_NOTES}}
+
+### Prompt revisions
+
+{{CODING_PROMPT_NOTE}}
+
+### Token cap and reasoning runaways
+
+Each coding cell ran with `max_tokens` {{CODING_MAX_TOKENS}} and thinking on, so
+reasoning tokens count against that cap.
+
+{{CODING_CAP_NOTE}}
 
 ## Dimension 4 — visual skills
 
@@ -161,9 +179,8 @@ out or errors is a finding.
   is IQ2_XXS, GLM 5.3 Flash is Q2, Qwen3.8 Flash Next is Q2. These are not the
   models' best weights, so coding and vision scores are a floor, not a ceiling.
 - **ROCm only.** No CUDA or Metal comparison was made.
-- **{{RUNS_PER_CELL}} runs per cell.** Medians and the min-max spread are
-  reported. That is enough to see a large difference and not enough to resolve a
-  small one.
+- **{{RUNS_PER_CELL}} runs per cell, and the runs are not independent samples.**
+  {{DETERMINISM_NOTE}}
 - **Context ladder budget.** Each model got {{CONTEXT_BUDGET}} minutes for the
   context ladder. Where the ladder stopped on time, the report says so and
   reports the largest ctx that **passed**, never the largest attempted.
@@ -183,5 +200,29 @@ out or errors is a finding.
   `tasks/20261129-benchmark_subjective.md`.
 
 ## What I would use this for
+
+**For interactive work** — a question you want an answer to within seconds —
+reach for GLM 5.3 Flash. It thinks briefly where Qwen3.8 Flash Next thinks for a
+long time, and it passed every coding task and every image case. Its weakness is
+prefill: it is the slowest of the three to read a long prompt, so its practical
+window is the smallest.
+
+**For a long document** — DeepSeek V4 Flash Vision has by far the largest usable
+window here, and it is the only model that stayed correct past 262k. But the wait
+to the first answer at that size is measured in tens of minutes, so it is a batch
+tool: start the request, come back later. Its decode speed is the slowest of the
+three, so a long answer also takes the longest to write out.
+
+**For throughput on short tasks** — Qwen3.8 Flash Next decodes more than twice as
+fast as the other two and its usable window is its full architectural window, so
+there is no headroom it cannot use. It is the best default when volume matters
+and each request is short. Watch for reasoning runaways: it spent whole token
+budgets thinking without answering on two of the eight coding tasks.
+
+**If a task is long and interactive at once**, none of these is a good fit. Every
+model's practical window is one to two orders of magnitude below its usable
+maximum, and that gap is the real story of this benchmark.
+
+Per model, from the tables above:
 
 {{USAGE_LINES}}

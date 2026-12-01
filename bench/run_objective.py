@@ -48,8 +48,11 @@ PROFILES = ["v4flash-vision", "glm53-q2", "qwen38-q2"]
 # Fixed sampling. The server ignores client sampling knobs while thinking is on
 # (its own docs say so), so `temperature` and `seed` are recorded as sent.
 SEED = 20261130
+# `max_tokens` is a cap, not a target. It must be generous because thinking-on
+# cells count reasoning tokens against it: at 2048 the first c4 run spent the
+# whole budget thinking (8246 reasoning chars) and was cut off mid-code.
 MAX_TOKENS = {"speed": 1200, "speed_ref": 1200, "prefill": 16, "needle": 32,
-              "coding": 2048, "vision": 1024, "control": 1024}
+              "coding": 4096, "vision": 1536, "control": 1536}
 
 # The ladder from the task file, plus each model's architectural maximum.
 LADDER = [8192, 16384, 32768, 65536, 98304, 126000, 131072, 196608, 262144, 393216, 524288]
@@ -88,10 +91,21 @@ def code_blocks(text):
 
 
 def extract_code(text):
-    """Longest fenced block wins. Falls back to the whole text when it looks like code."""
+    """Longest fenced block wins.
+
+    A run that hits `max_tokens` never emits the closing fence, so an opening
+    fence with no partner still counts as code; the truncation itself is
+    recorded through `finish_reason`, not through a fake extraction failure.
+    """
     blocks = code_blocks(text)
     if blocks:
         return max(blocks, key=len).strip(), "fence"
+    m = re.search(r"```(?:python|py)?\s*\n(.*)$", text, re.S)
+    if m:
+        body = m.group(1).strip()
+        if body.endswith("```"):
+            body = body[:-3].strip()
+        return body, "fence_truncated"
     if re.search(r"^\s*(def |class |import |from )", text, re.M):
         return text.strip(), "unfenced"
     return None, "none"
@@ -277,12 +291,15 @@ def dim_coding(profile, model, log_, results_dir, runs=3, only_cases=None):
     for case in cases:
         with open(os.path.join(case_root, case, "prompt.md"), encoding="utf-8") as f:
             prompt = f.read()
+        version_path = os.path.join(case_root, case, "version.txt")
+        version = open(version_path, encoding="utf-8").read().strip() if os.path.exists(version_path) else "v1"
         for run in range(1, runs + 1):
             row = ds4.chat(model, [{"role": "user", "content": prompt + CODING_WRAPPER}],
                            max_tokens=MAX_TOKENS["coding"], thinking=True,
                            seed=SEED + run, profile=profile, dimension="coding",
                            case_id=case, run=run, log=log_,
-                           params={"case_file": f"cases/coding/{case}/prompt.md"})
+                           params={"case_file": f"cases/coding/{case}/prompt.md",
+                                   "prompt_version": version})
             code, how = extract_code(row.get("response_text") or "")
             row["produced_code"] = code is not None
             row["code_source"] = how

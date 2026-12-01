@@ -22,6 +22,14 @@ def _t_malformed_raises(mod):
     raise AssertionError("expected ValueError for a segment with no '='")
 
 
+def _t_unclosed_quote_raises(mod):
+    try:
+        mod.parse_fields('a="b c')
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError for an unclosed double quote")
+
+
 def _t_empty_line(mod):
     assert mod.parse_fields("") == {}
 
@@ -36,6 +44,7 @@ CASES = [
     ("split_on_first_equals", _t_split_on_first_equals),
     ("quoted_with_equals", _t_quoted_with_equals),
     ("malformed_raises", _t_malformed_raises),
+    ("unclosed_quote_raises", _t_unclosed_quote_raises),
     ("empty_line", _t_empty_line),
     ("single_pair", _t_single_pair),
 ]
