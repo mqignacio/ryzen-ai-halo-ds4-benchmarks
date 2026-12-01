@@ -174,7 +174,11 @@ def answer_text(packet, case_id, pos):
         return ""
     nxt = packet.find("\n## Case ", start + 1)
     section = packet[start:nxt if nxt != -1 else len(packet)]
-    m = re.search(rf"^### Answer {pos}\n(.*?)(?=^### |\Z)", section, re.M | re.S)
+    # An answer may contain its own `### Something` headings, so stop only at the
+    # packet's own delimiters.
+    m = re.search(rf"^### Answer {pos}\n(.*?)"
+                  r"(?=^### Answer [ABC]$|^### Your scores|^### Computed counts|\Z)",
+                  section, re.M | re.S)
     return m.group(1).strip() if m else ""
 
 

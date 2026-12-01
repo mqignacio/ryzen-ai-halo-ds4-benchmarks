@@ -8,7 +8,7 @@ Measures four things about the three local models, with no human judgement:
 4. visual skills
 
 Subjective quality (writing, planning, research, innovation) is out of scope
-here. See `tasks/20261129-benchmark_subjective.md`.
+here. See `tasks/20261129-benchmark_subjective.md` and the section below.
 
 ## What is in here
 
@@ -66,6 +66,29 @@ skipped unless `--force` is given.
   six-digit code comes back exactly.
 - Each needle run uses a different filler seed, so a pass cannot come from the
   server's prefix cache. `cached_tokens` is recorded per attempt to prove it.
+
+## Subjective benchmark (human-judged)
+
+A separate harness asks the same 11 briefs to all three models, hides which
+model wrote which answer, and gives one human a blind packet to score.
+
+| File | What it does |
+|---|---|
+| `cases/subjective/cases.json` | the 11 briefs, the rubrics, and the two checkable answers |
+| `run_subjective.py` | generate answers, sanitise model identity, shuffle under a position-balance rule, write the packet and the sealed key; `--verify` runs the exit checks |
+| `unblind_subjective.py` | parse the filled score tables, join them to the key, write `subjective.md` |
+
+```
+python3 bench/run_subjective.py --selftest
+python3 bench/run_subjective.py            # ~4 h of generation, resumable
+python3 bench/run_subjective.py --verify   # must print 6/6
+# the human scores bench/results/<date>/subjective_packet.md
+python3 bench/unblind_subjective.py --check-only
+python3 bench/unblind_subjective.py --confirm-scores-complete --write-report
+```
+
+`raw_subjective.jsonl` and `subjective_key.json` are **not blind**: they name the
+model behind every answer. Read them only after the scores are in.
 
 ## Known sharp edges in this repo
 

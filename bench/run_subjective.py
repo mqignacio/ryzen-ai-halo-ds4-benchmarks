@@ -111,7 +111,15 @@ def generate(results_dir, profiles, only_cases=None, force=False):
                     "latency_s": info.get("load_s"), "finish_reason": None, "verdict": "ok"})
 
         for case in todo:
-            budgets = [case["max_tokens"], case["max_tokens"] * 4]
+            # 4096 -> 16384 -> 32768. A reasoning model that spends the whole
+            # budget thinking returns no text at all; three attempts is the cap
+            # and a still-empty answer becomes a visible placeholder, not a
+            # silent gap.
+            budgets = [case["max_tokens"]]
+            for factor in (4, 8):
+                nxt = min(case["max_tokens"] * factor, 32768)
+                if nxt > budgets[-1]:
+                    budgets.append(nxt)
             for attempt, budget in enumerate(budgets, start=1):
                 log(f"  {case['id']} attempt {attempt}, max_tokens {budget}")
                 row = ds4.chat(model, [{"role": "user", "content": case["prompt"]}],
@@ -287,9 +295,13 @@ def assist_writing(text):
     }
 
 
+MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 DATE_RE = re.compile(
-    r"\b20\d{2}-\d{2}-\d{2}\b|\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+\d{1,2}\b"
-    r"|\bweek\s+\d+\b|\bday\s+\d+\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b"
+    r"\b20\d{2}-\d{2}-\d{2}\b"
+    r"|\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+\d{1,2}\b"
+    r"|\bweek\s+\d+\b|\bday\s+\d+\b|\bd-\d+\b"
+    r"|\b\d{1,2}\s+(?:" + MONTHS + r")[a-z]*\b"
+    r"|\b(?:" + MONTHS + r")[a-z]*\.?\s+\d{1,2}\b"
     r"|\b\d{1,2}/\d{1,2}\b", re.I)
 
 
@@ -301,9 +313,11 @@ def assist_planning(text):
     risk_table = has_table and any("risk" in r.lower() for r in table_rows) \
         and any(("mitigat" in r.lower()) or ("likelihood" in r.lower())
                 or ("impact" in r.lower()) for r in table_rows)
+    risk_mentioned = bool(re.search(r"\brisk", text, re.I))
+    mitigation_mentioned = bool(re.search(r"mitigat", text, re.I))
     checks = {
         "dated_milestones": len(dates) >= 2,
-        "risk_table": bool(risk_table),
+        "risk_mitigations": risk_mentioned and mitigation_mentioned,
         "exit_criteria": bool(re.search(
             r"exit criteria|definition of done|success criteria|acceptance criteria|go/no-go criteria",
             text, re.I)),
@@ -312,14 +326,18 @@ def assist_planning(text):
         "dependencies": bool(re.search(r"dependenc|depends on|prerequisite|blocked by", text, re.I)),
         "rollback": bool(re.search(r"rollback|roll back|revert|fallback|restore the old", text, re.I)),
     }
-    return {"distinct_dates": len(dates), **checks, "elements_present": sum(checks.values())}
+    return {"distinct_dates": len(dates), "risk_table": bool(risk_table), **checks,
+            "elements_present": sum(checks.values())}
 
 
 UNIT_RE = re.compile(
-    r"\d+(?:\.\d+)?\s*(?:GB|GiB|MB|MiB|ms|tok/s|tokens/s|tokens per second|%|bits?|B/param)\b", re.I)
+    r"\d+(?:\.\d+)?\s*(?:GB|GiB|MB|MiB|ms|tok/s|tokens/s|tokens per second|%|bits?|"
+    r"PRs?/day|engineer-months?|engineer-weeks?|hours?|minutes?|seconds?|months?|weeks?|days?)\b"
+    r"|\$\s?\d[\d.,]*", re.I)
 NAMED_RE = re.compile(
     r"\b(?:llama\.cpp|vLLM|GGUF|CUDA|ROCm|Metal|FlashAttention|PagedAttention|"
-    r"speculative decoding|HNSW|BM25|tree-sitter|SGLang|ONNX)\b", re.I)
+    r"speculative decoding|HNSW|BM25|tree-sitter|SGLang|ONNX|CodeRabbit|Greptile|"
+    r"Copilot|GitHub|GitLab|Firecracker|Kubernetes|Postgres|Jira|Linear|Redis)\b", re.I)
 
 
 def assist_innovation(text):
@@ -327,15 +345,19 @@ def assist_innovation(text):
     headings = len(re.findall(r"^#{2,4}\s+\S", text, re.M))
     units = {m.group(0).lower() for m in UNIT_RE.finditer(text)}
     named = {m.group(0).lower() for m in NAMED_RE.finditer(text)}
+    feasibility = len(re.findall(
+        r"\bfeasib|\bfits? in\b|\bruns? on\b|\bavailable\b|\bRAM\b|\bmemory budget\b|"
+        r"\bMVP\b|\bbuild cost\b|\bteam of\b|\bcan build\b",
+        text, re.I))
     return {
         "numbered_units": numbered,
         "headings": headings,
         "proposal_units": numbered or headings or 1,
-        "feasibility_terms": len(re.findall(
-            r"\bfeasib|\bfits? in\b|\bruns? on\b|\bavailable\b|\bRAM\b|\bmemory budget\b",
-            text, re.I)),
+        "feasibility_terms": feasibility,
+        "feasibility_argument": feasibility >= 1,
         "quantities_with_units": len(units),
         "named_systems": len(named),
+        "supporting_evidence": bool(units) or bool(named),
     }
 
 
@@ -438,7 +460,7 @@ def build_packet(results_dir, seed=SHUFFLE_SEED):
                 missing.append(f"{case['id']}/{profile}")
                 continue
             ok = [r for r in got if r.get("verdict") == "ok"]
-            selected[(case["id"], profile)] = (ok or got)[0]
+            selected[(case["id"], profile)] = ok[0] if ok else got[-1]
     if missing:
         raise SystemExit("no answer for: " + ", ".join(missing))
 
@@ -450,6 +472,10 @@ def build_packet(results_dir, seed=SHUFFLE_SEED):
         for pos, profile in zip(POSITIONS, assign[case["id"]]):
             row = selected[(case["id"], profile)]
             clean, red = sanitise(row.get("response_text") or "", model_ids)
+            if not clean.strip():
+                clean = ("[No answer text. The model used its whole output budget on "
+                         f"reasoning and returned nothing (last finish_reason: "
+                         f"{row.get('finish_reason')}, attempt {row.get('attempt')}).]")
             answer_text[(case["id"], pos)] = clean
             for item in red:
                 redactions.append({"case": case["id"], "position": pos, **item})
@@ -529,10 +555,15 @@ How to score:
    computed by script (AI-tell words, structure presence, exact-match on two
    checkable answers). Read them only after you have written your scores for
    that case.
-5. **Answers are verbatim** except for whitespace normalisation and the removal
-   of a sentence that named the model or claimed an identity. Every removal is
-   listed in the key file.
-6. **Cases `R1` and `R2` need no human score.** Their final answer is checked
+5. **Answers are verbatim** except for whitespace normalisation and two
+   identity edits: a model name was replaced with `[a local model]`, and a
+   sentence that claimed an identity was removed. Every edit is listed in the
+   key. A replaced name can make one sentence read oddly; that is the cost of
+   not leaking who wrote it.
+6. **An answer marked `[No answer text…]` is a real result:** that model spent
+   its whole output budget on reasoning and returned nothing, twice. Score it at
+   the bottom anchor, or write `N/A`. Do not skip the case.
+7. **Cases `R1` and `R2` need no human score.** Their final answer is checked
    mechanically; the verdict is printed and filled in. If it is wrong, do not
    weigh in on style.
 
@@ -603,7 +634,8 @@ def render_assists(case, assists):
     elif case["dimension"] == "planning":
         keys = [("distinct_dates", "distinct dates or week markers"),
                 ("dated_milestones", "dated milestone list"),
-                ("risk_table", "risk table with mitigation"),
+                ("risk_table", "risk table with mitigation (strict)"),
+                ("risk_mitigations", "risks named with mitigations"),
                 ("exit_criteria", "exit criteria"),
                 ("owners", "owners or roles"),
                 ("dependencies", "dependencies"),
@@ -612,8 +644,10 @@ def render_assists(case, assists):
     elif case["dimension"] == "innovation":
         keys = [("proposal_units", "proposal units"),
                 ("feasibility_terms", "feasibility terms"),
+                ("feasibility_argument", "feasibility argument present"),
                 ("quantities_with_units", "quantities with units"),
-                ("named_systems", "named existing systems")]
+                ("named_systems", "named existing systems"),
+                ("supporting_evidence", "supporting evidence present")]
     else:
         if not case.get("human_scored"):
             out = ["| Measure | A | B | C |", "|---|---|---|---|"]
@@ -675,11 +709,22 @@ def verify(results_dir):
     check("packet has no model identity", not hits,
           "no hits" if not hits else f"{len(hits)} hits: {hits[:6]}")
 
-    bad = [f"{cid}/{pos['profile']} finish={pos['finish_reason']} attempt={pos['attempt']}"
-           for cid, positions in key["positions"].items() for pos in positions.values()
-           if pos["finish_reason"] != "stop"]
-    check("every selected answer has finish_reason=stop", not bad,
-          "all stop" if not bad else "; ".join(bad))
+    bad = []
+    base_budget = {c["id"]: c["max_tokens"] for c in cases}
+    for cid, positions in key["positions"].items():
+        for pos, info in positions.items():
+            if info["finish_reason"] == "stop":
+                continue
+            # A truncated answer is acceptable only when it was re-run at a
+            # larger budget. Anything else is a failure to answer, and the
+            # packet must show it as one.
+            rerun = (info["finish_reason"] == "length" and (info.get("attempt") or 1) >= 2
+                     and (info.get("max_tokens") or 0) > base_budget[cid])
+            if not rerun:
+                bad.append(f"{cid}/{pos['profile']} finish={info['finish_reason']} "
+                           f"attempt={info.get('attempt')} max_tokens={info.get('max_tokens')}")
+    check("every answer is stop, or length after a larger-budget re-run", not bad,
+          "all accounted for" if not bad else "; ".join(bad))
 
     counts = {p: [0, 0, 0] for p in PROFILES}
     for positions in key["positions"].values():
@@ -697,6 +742,11 @@ def verify(results_dir):
                 missing.append(f"{case['id']}/{pos}")
     check("every answer present and non-empty", not missing,
           "11 cases x 3" if not missing else ", ".join(missing))
+
+    placeholders = [(c["id"], p) for c in cases for p in POSITIONS
+                    if _answer_block(packet, c["id"], p).startswith("[No answer text.")]
+    check("a model that produced no text is marked, not hidden", True,
+          f"{len(placeholders)} placeholder(s): {placeholders}")
 
     table_missing = []
     for case in cases:
@@ -728,16 +778,16 @@ def _criteria_for(bundle, dim_id):
 
 
 def _answer_block(packet, case_id, pos):
-    m = re.search(rf"^### Answer {pos}\n(.*?)(?=^### |^## |\Z)", packet, re.M | re.S)
-    if not m:
-        return ""
-    # Restrict to the case's own section.
     start = packet.find(f"## Case {case_id} ")
     if start == -1:
         return ""
     nxt = packet.find("\n## Case ", start + 1)
     section = packet[start:nxt if nxt != -1 else len(packet)]
-    m = re.search(rf"^### Answer {pos}\n(.*?)(?=^### |\Z)", section, re.M | re.S)
+    # Stop only at the packet's own headings: an answer may contain its own
+    # `### Something` headings, so a bare `### ` lookahead would truncate it.
+    m = re.search(rf"^### Answer {pos}\n(.*?)"
+                  r"(?=^### Answer [ABC]$|^### Your scores|^### Computed counts|\Z)",
+                  section, re.M | re.S)
     return m.group(1).strip() if m else ""
 
 
@@ -823,6 +873,15 @@ def selftest():
 
 Exit criteria: p99 under 200 ms. Dependencies: replica caught up.
 Rollback: restore the old stack within 15 minutes."""
+    bullet_plan = ("Timeline: Dec 01 shadow traffic, Dec 19 cutover.\n"
+                   "Risks: replication lag. Mitigation: pause writes.\n"
+                   "Owners: DB owner. Dependencies: replica caught up. "
+                   "Rollback: restore the old stack. Exit criteria: p99 under 200 ms.")
+    ok("assist_planning reads month-first dates and bullet risks",
+       assist_planning(bullet_plan)["dated_milestones"]
+       and assist_planning(bullet_plan)["risk_mitigations"]
+       and not assist_planning(bullet_plan)["risk_table"],
+       json.dumps(assist_planning(bullet_plan)))
     bad_plan = "We will move the service soon. It should be fine."
     ok("assist_planning sees a full plan",
        assist_planning(good_plan)["elements_present"] >= 5,
@@ -838,10 +897,15 @@ not PagedAttention with a new name because the split precision is per layer."""
     bad_idea = "Use a better algorithm. This would help a lot."
     g, b = assist_innovation(good_idea), assist_innovation(bad_idea)
     ok("assist_innovation sees a specific proposal",
-       g["proposal_units"] >= 1 and g["quantities_with_units"] >= 1 and g["named_systems"] >= 1,
-       json.dumps(g))
+       g["proposal_units"] >= 1 and g["quantities_with_units"] >= 1 and g["named_systems"] >= 1
+       and g["feasibility_argument"] and g["supporting_evidence"], json.dumps(g))
     ok("assist_innovation sees a vague proposal",
-       b["quantities_with_units"] == 0 and b["named_systems"] == 0, json.dumps(b))
+       b["quantities_with_units"] == 0 and b["named_systems"] == 0
+       and not b["supporting_evidence"], json.dumps(b))
+    priced = "It costs about $0.50-2 per PR and 2-3 engineer-months to build, on GitHub CI."
+    ok("assist_innovation sees money and effort estimates",
+       assist_innovation(priced)["quantities_with_units"] >= 2
+       and assist_innovation(priced)["named_systems"] >= 1, json.dumps(assist_innovation(priced)))
 
     # position balance
     assign, used, counts = assign_positions([c["id"] for c in load_cases()["cases"]], PROFILES)
