@@ -561,8 +561,8 @@ How to score:
    key. A replaced name can make one sentence read oddly; that is the cost of
    not leaking who wrote it.
 6. **An answer marked `[No answer text…]` is a real result:** that model spent
-   its whole output budget on reasoning and returned nothing, twice. Score it at
-   the bottom anchor, or write `N/A`. Do not skip the case.
+   its whole output budget on reasoning and returned nothing, twice. Score it
+   `1` on every criterion. Do not write `N/A` and do not skip the case.
 7. **Cases `R1` and `R2` need no human score.** Their final answer is checked
    mechanically; the verdict is printed and filled in. If it is wrong, do not
    weigh in on style.
