@@ -87,11 +87,16 @@ Stage 4 (publish), the folder rename (the human does it), and any GitHub remote.
 
 The download is the long pole and blocks everything. Start it before any code.
 
-- [ ] Confirm free disk ≥ 400 GiB (`df -h ~`). The model is 340.60 GiB and the
-      repo plus results need the rest.
+Driver: `scripts/pull-v41-set.sh`. Started 2026-12-02 12:45 PST as PID 2379088,
+log at `logs/pull-v41-20261202.log`. The two encoders finished first, as planned;
+the 340.60 GiB language model is still running.
+
+- [x] Confirm free disk ≥ 400 GiB (`df -h ~`). 1.3 TiB available, 611 G used of
+      1.9 T on `/`, so the requirement passes with room for the repo and results.
 - [ ] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf --local-dir ~/ds4`
-- [ ] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-Vision.gguf --local-dir ~/ds4`
-- [ ] `hf download kyuz0/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-vision-BF16.gguf --local-dir ~/ds4`
+      started, in progress
+- [x] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-Vision.gguf --local-dir ~/ds4`
+- [x] `hf download kyuz0/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-vision-BF16.gguf --local-dir ~/ds4`
 - [ ] Exit check: exact byte counts — 365,713,686,528 for the language model,
       970,555,552 for each encoder — GGUF magic bytes present, `hf` reported no
       error.
@@ -134,34 +139,50 @@ Four models means the position letter set grows and the capability map becomes
 real. Enumerated, because these are easy to half-do:
 
 `bench/run_objective.py`
-- [ ] `PROFILES` gains `ds41f-q2`.
-- [ ] Add a capability map: `vision` per profile, and `streaming` per profile.
+- [x] `PROFILES` gains `ds41f-q2`.
+- [x] Add a capability map: `vision` per profile, and `streaming` per profile.
       `start_server(..., vision=CAPS[p]["vision"])` — `start-ds4.sh` errors when
       `VISION=1` and the profile has no encoder.
-- [ ] `dim_vision` is skipped for a profile with no vision, and the report row
+- [x] `dim_vision` is skipped for a profile with no vision, and the report row
       says `n/a (no ROCm encoder for this checkpoint)`, not `0/18`.
-- [ ] The context ladder gets a per-model time budget; the existing
+- [x] The context ladder gets a per-model time budget; the existing
       `--context-budget-min` flag is per model already, but a streamed model
       needs its own number.
-- [ ] Every row records `regime: resident|streaming` so the report can label it.
+- [x] Every row records `regime: resident|streaming` so the report can label it.
+
+The capability map lives in `bench/capabilities.py`, one module imported by all
+five scripts, so no file can keep three models while another keeps four. It is
+cross-checked against `MODEL_SSD` in `scripts/models.sh`, which is what the
+server actually does.
 
 `bench/report_objective.py` and `bench/report_template.md`
-- [ ] Fourth column, `n/a` cells for V4.1 vision, and a `Regime` column.
-- [ ] Prose that says a streaming number and a resident number are not the same
+- [x] Fourth column, `n/a` cells for V4.1 vision, and a `Regime` column.
+- [x] Prose that says a streaming number and a resident number are not the same
       measurement.
 
 `bench/run_subjective.py`
-- [ ] `PROFILES` gains `ds41f-q2`; `POSITIONS = ("A", "B", "C", "D")`;
+- [x] `PROFILES` gains `ds41f-q2`; `POSITIONS = ("A", "B", "C", "D")`;
       `MIN_PER_POSITION = 2` (44 answers, 4 positions).
-- [ ] `_answer_block` regex `^### Answer [ABC]$` → `[A-D]`.
-- [ ] Packet instruction text: "labelled A, B, C" → "A to D".
-- [ ] Update the selftest fixtures for four columns.
+- [x] `_answer_block` regex `^### Answer [ABC]$` → `[A-D]`.
+- [x] Packet instruction text: "labelled A, B, C" → "A to D".
+- [x] Update the selftest fixtures for four columns.
 
 `bench/unblind_subjective.py`
-- [ ] `parse_scores` expects 4 cells per row, not 3.
-- [ ] `total_cells` becomes 188 (was 141); the selftest fixtures need four
+- [x] `parse_scores` expects 4 cells per row, not 3.
+- [x] `total_cells` becomes 188 (was 141); the selftest fixtures need four
       columns.
-- [ ] Report tables gain a fourth column.
+- [x] Report tables gain a fourth column.
+
+Also changed, because the fourth model made them wrong or made the gate
+impossible to pass: `bench/check_report.py` (a profile with no vision is exempt
+from the vision requirement, and the n/a cell is checked as a cell), and
+`bench/ds4_client.py` (every chat row carries `regime`).
+
+Proof, not a compile: `bench/selftest_four_models.py` builds a synthetic
+`raw.jsonl` and `raw_subjective.jsonl` for the four profiles and runs the real
+entry points against them. 33 checks, all pass, including two negative ones (a
+blank packet is refused at 0/188, and `check_report.py` goes red when the vision
+controls and the `regime` field are removed).
 
 Run both `--selftest` suites before generating anything.
 

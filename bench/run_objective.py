@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Objective benchmark driver for the three local models.
+"""Objective benchmark driver for the four local models.
 
 Four dimensions, no human judgement and no model judgement except one free-text
 vision case that the `aiand` API model grades against a written reference.
@@ -8,6 +8,11 @@ vision case that the `aiand` API model grades against a written reference.
   speed    decode tokens per second, time to first token, prefill
   coding   eight original tasks, hidden tests, mechanical scoring
   vision   six generated images with known answers, plus a no-image control
+
+Four models are not four of the same thing. Three run resident and one runs from
+disk with `--ssd-streaming`, so every row records `regime` and the report labels
+it. One profile has no working ROCm image path, so its vision dimension is not
+run and its cell reads `n/a` with a reason, never `0/18`.
 
 Every request and response is appended to `bench/results/<date>/raw.jsonl`.
 Nothing in the report is typed by hand: `bench/report_objective.py` recomputes
@@ -40,10 +45,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import capabilities as caps    # noqa: E402
 import ds4_client as ds4  # noqa: E402
 import gguf_meta          # noqa: E402
 
-PROFILES = ["v4flash-vision", "glm53-q2", "qwen38-q2"]
+PROFILES = caps.PROFILES
 
 # Fixed sampling. The server ignores client sampling knobs while thinking is on
 # (its own docs say so), so `temperature` and `seed` are recorded as sent.
@@ -69,6 +75,12 @@ CODING_WRAPPER = ("\n\nReturn exactly one fenced Python code block containing th
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def write_row(log_, row, profile):
+    """Every row this script writes carries the regime it was measured under."""
+    row.setdefault("regime", caps.regime(profile))
+    return log_.write(row)
 
 
 def profile_model_file(profile):
@@ -278,7 +290,7 @@ def dim_speed(profile, model, log_, prefill_rate, tokens_per_word, runs=3):
            "response_text": (res.stdout or "")[-1500:], "reasoning_chars": 0,
            "usage": None, "latency_s": None,
            "verdict": "ok" if res.returncode == 0 else "error"}
-    log_.write(row)
+    write_row(log_, row, profile)
     log("    bench-ds4.sh cross-check recorded")
 
 
@@ -409,7 +421,7 @@ def dim_vision(profile, model, log_, runs=3, only_cases=None):
                 f"finish={row.get('finish_reason')} chars={len(answer)}")
 
 
-def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None):
+def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None, vision=True):
     """Find the largest context that loads *and* returns the planted code.
 
     The caller leaves a server running at the profile default ctx: the prefill
@@ -508,7 +520,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None)
 
     def load_and_probe(ctx, runs):
         nonlocal last_pass, first_fail
-        info = ds4.start_server(profile, ctx=ctx, vision=True)
+        info = ds4.start_server(profile, ctx=ctx, vision=vision)
         elapsed = time.time() - started
         if not info.get("ready"):
             row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
@@ -521,7 +533,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None)
                    "latency_s": info.get("load_s"), "verdict": "fail",
                    "fail_reason": info.get("failure") or "load failed",
                    "log_tail": (info.get("log_tail") or "")[-1500:]}
-            log_.write(row)
+            write_row(log_, row, profile)
             log(f"    ctx {ctx}: LOAD FAILED ({row['fail_reason']}) after "
                 f"{info.get('load_s')}s, oom={info.get('oom')}")
             ds4.stop_server()
@@ -551,6 +563,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None)
             log(f"    budget of {budget_min} min reached before rung {rung}; "
                 f"recording it as not attempted")
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
+                        "regime": caps.regime(profile),
                         "model_id": model, "dimension": "context",
                         "case_id": f"needle_{rung}", "run": 0,
                         "params": {"requested_ctx": rung, "architectural_max": arch_max},
@@ -565,6 +578,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None)
             log(f"    rung {rung} would cost ~{est_s / 60:.0f} min and only "
                 f"{(budget_s - used_s) / 60:.0f} min of budget is left; stopping")
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
+                        "regime": caps.regime(profile),
                         "model_id": model, "dimension": "context",
                         "case_id": f"needle_{rung}", "run": 0,
                         "params": {"requested_ctx": rung, "architectural_max": arch_max,
@@ -576,6 +590,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None)
 
         if rung > arch_max:
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
+                        "regime": caps.regime(profile),
                         "model_id": model, "dimension": "context",
                         "case_id": f"needle_{rung}", "run": 0,
                         "params": {"requested_ctx": rung, "architectural_max": arch_max},
@@ -624,7 +639,11 @@ def main():
     ap.add_argument("--results-dir", default=os.path.join(
         HERE, "results", time.strftime("%Y%m%d")))
     ap.add_argument("--context-budget-min", type=int, default=330,
-                    help="per-model time budget for the context ladder (default 330 = 5.5 h)")
+                    help="per-model time budget for the context ladder of a resident model "
+                         "(default 330 = 5.5 h)")
+    ap.add_argument("--streaming-context-budget-min", type=int, default=None,
+                    help="same budget for a streamed model, which reads from disk while it "
+                         "prefills; default comes from bench/capabilities.py")
     ap.add_argument("--force", action="store_true", help="re-run dimensions that already have rows")
     ap.add_argument("--skip-context", action="store_true")
     ap.add_argument("--runs", type=int, default=3, help="runs per cell (default 3)")
@@ -651,6 +670,11 @@ def main():
         log(f"=== {profile} ===")
         arch_max = architectural_max(profile)
         log(f"  architectural max from GGUF: {arch_max}")
+        vision_ok = caps.has_vision(profile)
+        budget_min = caps.context_budget(profile, args.context_budget_min,
+                                        args.streaming_context_budget_min)
+        log(f"  regime: {caps.regime(profile)}  vision: "
+            f"{'yes' if vision_ok else 'no'}  context budget: {budget_min} min")
 
         def need(dim):
             if args.force:
@@ -659,12 +683,26 @@ def main():
                            for r in log_.read())
 
         todo = [d for d in ("speed", "coding", "vision") if d in dims and need(d)]
+        if "vision" in todo and not vision_ok:
+            # Not a zero. The dimension cannot run on this box for this
+            # checkpoint, so the row records the reason and the report prints n/a.
+            log("  dimension: vision skipped, no ROCm image path for this checkpoint")
+            todo = [d for d in todo if d != "vision"]
+            log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                        "model_profile": profile, "regime": caps.regime(profile),
+                        "model_id": None, "dimension": "capability",
+                        "case_id": "vision", "run": 0,
+                        "params": {"vision": False,
+                                   "reason": caps.VISION_NA_LONG},
+                        "response_text": "", "reasoning_chars": 0, "usage": None,
+                        "latency_s": None, "verdict": "n/a",
+                        "fail_reason": caps.VISION_NA_LONG})
         ctx_needed = "context" in dims and need("context")
 
         prefill_rate = words_per_token = None
         if todo:
             log(f"  loading {profile} at its profile default ctx")
-            info = ds4.start_server(profile, ctx=None, vision=True)
+            info = ds4.start_server(profile, ctx=None, vision=vision_ok)
             if not info.get("ready"):
                 log(f"  LOAD FAILED: {info.get('failure')} :: {(info.get('log_tail') or '')[-300:]}")
                 ds4.stop_server()
@@ -673,8 +711,11 @@ def main():
             log(f"  model id {model}, advertised ctx {info.get('advertised_ctx')}, "
                 f"load {info.get('load_s')}s, planned {info.get('planned_gib')} GiB")
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
+                        "regime": caps.regime(profile),
                         "model_id": model, "dimension": "load", "case_id": "profile_default",
                         "run": 0, "params": {"requested_ctx": None, "env": info.get("env"),
+                                             "regime": caps.regime(profile),
+                                             "vision": vision_ok,
                                              "architectural_max": arch_max,
                                              "advertised_ctx": info.get("advertised_ctx"),
                                              "load_s": info.get("load_s"),
@@ -706,7 +747,7 @@ def main():
         if ctx_needed:
             log("  dimension: context")
             if model is None:
-                info = ds4.start_server(profile, ctx=None, vision=True)
+                info = ds4.start_server(profile, ctx=None, vision=vision_ok)
                 if not info.get("ready"):
                     log(f"  LOAD FAILED: {info.get('failure')}")
                     ds4.stop_server()
@@ -714,8 +755,8 @@ def main():
                 model = info["model_ids"][0]
             # The server is deliberately left running: the prefill measurement
             # needs it, and the first ladder rung restarts it anyway.
-            dim_context(profile, model, log_, arch_max, args.context_budget_min,
-                        runs=args.runs, ladder=ladder)
+            dim_context(profile, model, log_, arch_max, budget_min,
+                        runs=args.runs, ladder=ladder, vision=vision_ok)
         ds4.stop_server()
 
     log("all requested work finished")

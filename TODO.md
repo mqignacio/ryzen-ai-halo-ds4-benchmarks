@@ -356,7 +356,7 @@ case. Not a leaderboard.
 ## Stages 19-22 — V4.1 Flash, four-model re-run, public repo (planned)
 Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.
 
-### Stage 19 — DeepSeek V4.1 Flash on the box — `[not_started]`
+### Stage 19 — DeepSeek V4.1 Flash on the box — `[in_progress]`
 Download the 340.60 GiB 1017 model and both 0.90 GiB encoders (the second one
 only to compare hashes), then a hard validation gate: decode tok/s and
 first-answer latency at 4k and 32k. If it is not usable interactively, the
@@ -365,9 +365,29 @@ Vision: the 1017 encoder exists, but upstream ds4 documents V4.1 vision as
 Metal-only and `STRIX_HALO.md` says it is unsupported on ROCm. Stage 21 tests a
 patched build; it never enters the main table.
 
-### Stage 20 — four-model re-run — `[not_started]`
+- [x] Free disk checked: 1.3 TiB available, the 400 GiB requirement passes
+- [x] Both encoders downloaded and verified at exactly 970,555,552 bytes each
+- [ ] 340.60 GiB language model downloading, started 2026-12-02 12:45 PST,
+      log `logs/pull-v41-20261202.log`
+- [ ] Stage 0 exit checks: exact bytes, GGUF magic, SHA-256 of both encoders
+- [ ] Stage 1 gate: load at 4k and 32k, decode tok/s, first-answer latency, disk
+      behaviour, one vision request
+
+### Stage 20 — four-model re-run — `[in_progress]`
 Both benchmarks, one results directory, V4.1 vision cell `n/a` with a reason.
 Subjective packet grows to four positions and 188 score cells.
+
+- [x] Harness changed for four models: `bench/capabilities.py` is the single
+      source of truth for vision and streaming, and the five scripts import it
+- [x] Report gains a fourth column, a `Regime` column, and the `n/a` vision cell
+      with its reason; prose says a streamed number is not a resident number
+- [x] Subjective packet is four positions, 188 score cells, `MIN_PER_POSITION` 2
+- [x] Proven on fixtures with no model on disk: `bench/selftest_four_models.py`,
+      33 checks pass, two of them negative
+- [x] Both existing selftests pass: `run_subjective.py --selftest`,
+      `unblind_subjective.py --selftest`
+- [ ] Objective run in `bench/results/<newdate>` (waits on the Stage 19 gate)
+- [ ] Subjective run: 44 answers, then the human scores 188 cells
 
 ### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
 Approved. Build `kyuz0/ds4` at `f46631e` with the three overlays and

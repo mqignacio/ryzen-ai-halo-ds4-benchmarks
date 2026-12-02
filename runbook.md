@@ -23,7 +23,7 @@ scripts/pull-model.sh v4-flash
 
 Takes hours on a normal home link. Safe to re-run: it resumes.
 
-There are three model profiles. List them with:
+There are five model profiles. List them with:
 
 ```
 scripts/pull-model.sh --list
@@ -38,7 +38,21 @@ scripts/pull-model.sh --list
 | `v4flash-vision` | 80.76 GiB | DeepSeek V4 Flash Vision Exp, has vision |
 
 Add `--vision` to a pull, or `VISION=1` to a start, to use a profile's image
-encoder. `qwen38-q2` and `v4flash-vision` ship with one; `glm53-q2` too.
+encoder. `qwen38-q2`, `v4flash-vision` and `glm53-q2` ship with one.
+
+`ds41f-q2` also has an encoder on disk, and it still has no image path on this
+machine. Upstream ds4 documents V4.1 Flash vision as Metal-only. Do not expect
+images from that profile.
+
+### The V4.1 set
+
+```
+scripts/pull-v41-set.sh
+```
+
+It fetches the two 0.90 GiB encoders first, then the 340.60 GiB language model,
+and checks every finished file against its exact byte count. Check progress with
+`scripts/download-status.sh ds41f-q2`.
 
 ### Check whether a download is done
 

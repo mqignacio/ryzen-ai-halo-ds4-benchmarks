@@ -18,13 +18,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+import capabilities as caps  # noqa: E402
 
 LABEL = {
     "v4flash-vision": "DeepSeek V4 Flash Vision Exp (IQ2_XXS)",
     "glm53-q2": "GLM 5.3 Flash (Q2)",
     "qwen38-q2": "Qwen3.8 Flash Next (Q2)",
+    "ds41f-q2": "DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)",
 }
-ORDER = ["v4flash-vision", "glm53-q2", "qwen38-q2"]
+ORDER = ["v4flash-vision", "glm53-q2", "qwen38-q2", "ds41f-q2"]
 
 
 # ------------------------------------------------------------------- utilities
@@ -308,7 +312,7 @@ def vision_facts(rows):
 # ------------------------------------------------------------------- rendering
 
 def render_summary(ctx, speed, coding, vision, profiles):
-    headers = ["Model", "Usable local ctx", "Decode tok/s (median)",
+    headers = ["Model", "Regime", "Usable local ctx", "Decode tok/s (median)",
                "Coding pass rate", "Vision pass rate"]
     rows = []
     for p in profiles:
@@ -316,14 +320,42 @@ def render_summary(ctx, speed, coding, vision, profiles):
         s = speed.get(p, {})
         co = coding["per"].get(p, {})
         vi = vision["per"].get(p, {})
+        vision_cell = (f"{vi.get('passes', 0)}/{vi.get('runs', 0)} "
+                       f"({fmt((vi.get('rate') or 0) * 100, 0, '%')})")
+        if not caps.has_vision(p):
+            vision_cell = caps.VISION_NA
         rows.append([
             LABEL.get(p, p),
+            caps.regime(p),
             fmt(c.get("usable_max"), suffix="") if c.get("usable_max") else "none measured",
             f"{fmt(s.get('decode_median'))} ({fmt(s.get('decode_min'))}–{fmt(s.get('decode_max'))})",
             f"{co.get('passes', 0)}/{co.get('runs', 0)} ({fmt((co.get('rate') or 0) * 100, 0, '%')})",
-            f"{vi.get('passes', 0)}/{vi.get('runs', 0)} ({fmt((vi.get('rate') or 0) * 100, 0, '%')})",
+            vision_cell,
         ])
     return table(headers, rows)
+
+
+def render_regime_note(profiles):
+    """Name the regimes and say plainly that their numbers are not comparable."""
+    resident = [LABEL.get(p, p) for p in profiles if caps.regime(p) == "resident"]
+    streamed = [LABEL.get(p, p) for p in profiles if caps.regime(p) == "streaming"]
+    if not streamed:
+        return ("All models in this report ran **resident**, so every number here is "
+                "the same kind of measurement.")
+    lines = [
+        "**A streamed number and a resident number are not the same measurement.** "
+        "The `Regime` column says which is which.",
+    ]
+    if resident:
+        lines.append("Resident (the whole model sits in GPU memory): "
+                     + ", ".join(resident) + ".")
+    lines.append("Streamed (`--ssd-streaming`, part of the weights are read from the "
+                 "disk during prefill and decode): " + ", ".join(streamed) + ".")
+    lines.append("A streamed decode waits on disk reads, so its tokens per second "
+                 "describe this disk as much as the model. Read a streamed row as "
+                 "\"what this machine does with this checkpoint\", never as \"how fast "
+                 "this checkpoint is\".")
+    return "\n\n".join(lines)
 
 
 def render_context(ctx, profiles):
@@ -444,6 +476,9 @@ def render_vision(vision, profiles):
     headers = ["Model", "Cases", "Case runs passed", "Pass rate", "Controls that answered correctly"]
     rows = []
     for p in profiles:
+        if not caps.has_vision(p):
+            rows.append([LABEL.get(p, p), "not run", caps.VISION_NA, "—", "—"])
+            continue
         v = vision["per"].get(p, {})
         ctrl_bad = sum(v2["control_answered"] for v2 in v.get("cases", {}).values())
         ctrl_runs = sum(v2["control_runs"] for v2 in v.get("cases", {}).values())
@@ -458,6 +493,9 @@ def render_vision_controls(vision, profiles):
     for case in vision["cases"]:
         cells = []
         for p in profiles:
+            if not caps.has_vision(p):
+                cells.append("n/a")
+                continue
             c = vision["per"].get(p, {}).get("cases", {}).get(case)
             cells.append(f"{c['control_answered']}/{c['control_runs']}" if c else "—")
         rows.append([case] + cells)
@@ -632,12 +670,12 @@ def build_notes(ctx, speed, coding, vision, profiles):
     load_failed = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
                       if r["load_failed"])
     ctx_notes.append(
-        f"Across all three models, {loaded} rungs loaded and ran the needle test, "
+        f"Across all {len(profiles)} models, {loaded} rungs loaded and ran the needle test, "
         f"{load_failed} rungs failed to load, and {loaded_failed} rungs loaded but "
         f"failed the needle test. A rung that loads is therefore reported separately "
         f"from a rung that answers correctly, and in this run no rung loaded and then "
         f"answered wrongly." if loaded_failed == 0 else
-        f"Across all three models, {loaded} rungs loaded and ran the needle test, "
+        f"Across all {len(profiles)} models, {loaded} rungs loaded and ran the needle test, "
         f"{load_failed} rungs failed to load, and {loaded_failed} rungs loaded but "
         f"failed the needle test.")
 
@@ -669,6 +707,9 @@ def build_notes(ctx, speed, coding, vision, profiles):
         coding_notes.append("No task was failed by every model.")
 
     for p in profiles:
+        if not caps.has_vision(p):
+            vision_notes.append(f"**{LABEL.get(p, p)}**: {caps.VISION_NA_LONG}")
+            continue
         v = vision["per"].get(p, {})
         if not v.get("cases"):
             continue
@@ -700,7 +741,8 @@ def build_notes(ctx, speed, coding, vision, profiles):
     if profiles:
         summary_notes.append(
             "The summary above is the whole objective picture: context, speed, coding and "
-            "vision, for three models, on one machine. Subjective quality is not in it.")
+            f"vision, for {len(profiles)} models, on one machine. Subjective quality is not "
+            "in it.")
 
     return ("\n\n".join(ctx_notes), "\n\n".join(speed_notes), "\n\n".join(coding_notes),
             "\n\n".join(vision_notes), "\n".join(usage), "\n\n".join(summary_notes))
@@ -769,6 +811,7 @@ def main():
         "CODING_MAX_TOKENS": args.coding_max_tokens,
         "SUMMARY_TABLE": render_summary(ctx, speed, coding, vision, profiles),
         "SUMMARY_NOTES": summary_notes,
+        "REGIME_NOTE": render_regime_note(profiles),
         "CONTEXT_TABLE": render_context(ctx, profiles),
         "CONTEXT_DETAIL": render_context_detail(ctx, profiles),
         "CONTEXT_NOTES": ctx_notes,

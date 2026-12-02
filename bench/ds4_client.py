@@ -32,6 +32,20 @@ CONTAINER = os.environ.get("CONTAINER", "ds4-server")
 READY_TIMEOUT_S = 1800
 
 
+def _regime(profile):
+    """resident | streaming | unknown, from the shared capability map.
+
+    A streamed model reads Engram tables from the disk while it decodes, so its
+    numbers are not the same measurement as a resident model's. Every row says
+    which one it is, so the report cannot quietly mix them.
+    """
+    try:
+        import capabilities
+        return capabilities.regime(profile)
+    except Exception:
+        return "unknown"
+
+
 # ---------------------------------------------------------------- raw logging
 
 class RawLog:
@@ -259,6 +273,7 @@ def chat(model, messages, max_tokens=256, thinking=True, temperature=0, seed=202
     row = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "model_profile": profile,
+        "regime": _regime(profile),
         "model_id": model,
         "dimension": dimension,
         "case_id": case_id,

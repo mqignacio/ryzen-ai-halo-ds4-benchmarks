@@ -1,6 +1,6 @@
 # Objective benchmark harness
 
-Measures four things about the three local models, with no human judgement:
+Measures four things about the four local models, with no human judgement:
 
 1. maximum usable context window
 2. token output speed
@@ -15,12 +15,14 @@ here. See `tasks/20261129-benchmark_subjective.md` and the section below.
 | File | What it does |
 |---|---|
 | `ds4_client.py` | start/stop one model profile, wait for readiness, parse load numbers from `podman logs`, read GPU memory, send a streaming chat request, append to `raw.jsonl` |
+| `capabilities.py` | the one place that says which profile has vision and which one is streamed; `regime` must agree with `MODEL_SSD` in `scripts/models.sh` |
 | `gguf_meta.py` | read the architectural context limit out of a GGUF header (the server does not print it) |
 | `run_objective.py` | the driver for all four dimensions |
 | `report_objective.py` | rebuild `objective.md` from `raw.jsonl` |
 | `report_template.md` | the report's prose, with `{{PLACEHOLDER}}` markers |
 | `coding_runner.py` | run one hidden test suite against one solution file |
 | `selfcheck_cases.py` | prove every hidden suite passes a correct solution and fails a wrong one |
+| `selftest_four_models.py` | prove the four-model harness on fixtures, with no model on disk |
 | `make_vision_cases.py` | draw the six test images and write `cases/vision/cases.json` |
 | `cases/coding/<id>/` | `prompt.md` (what the model sees) and `tests.py` (hidden) |
 | `cases/vision/` | the generated PNGs and their known answers |
@@ -30,9 +32,21 @@ here. See `tasks/20261129-benchmark_subjective.md` and the section below.
 ```
 python3 bench/make_vision_cases.py     # images (only needed once)
 python3 bench/selfcheck_cases.py       # prove the hidden tests are sound
-python3 bench/run_objective.py         # ~12-16 h for all three models
+python3 bench/selftest_four_models.py  # prove the four-model harness on fixtures
+python3 bench/run_objective.py         # 20-30 h for all four models
 python3 bench/report_objective.py      # rebuild the report
 ```
+
+One profile runs from disk instead of from memory. `ds41f-q2` is 340.60 GiB and
+starts with `--ssd-streaming`, so its speed numbers describe this NVMe as much as
+the model. Every row carries a `regime` field (`resident` or `streaming`) and the
+report prints it in the summary table. Do not read a streamed row against a
+resident row as if they were the same measurement.
+
+One profile has no working image path on ROCm. Upstream ds4 documents V4.1 Flash
+vision as Metal-only, so the driver skips the vision dimension for `ds41f-q2`,
+records the reason, and the report prints `n/a (no ROCm encoder for this
+checkpoint)`. That cell is not zero passes.
 
 Useful flags:
 
@@ -40,7 +54,10 @@ Useful flags:
 --profiles glm53-q2              one model only
 --dimensions coding,vision       skip the long context ladder
 --runs 3                         runs per cell (default 3)
---context-budget-min 330         per-model time budget for the context ladder
+--context-budget-min 330         per-model time budget, resident models
+--streaming-context-budget-min 240
+                                 same budget for a streamed model (default from
+                                 bench/capabilities.py)
 --ladder 8192,16384              override the ctx ladder (harness smoke test)
 --only-cases c1_slugify          restrict coding/vision to named cases
 --force                          re-run a dimension that already has rows
@@ -69,8 +86,9 @@ skipped unless `--force` is given.
 
 ## Subjective benchmark (human-judged)
 
-A separate harness asks the same 11 briefs to all three models, hides which
-model wrote which answer, and gives one human a blind packet to score.
+A separate harness asks the same 11 briefs to all four models, hides which
+model wrote which answer, and gives one human a blind packet to score. Each case
+has four answers in positions A to D, and the packet asks for 188 score cells.
 
 | File | What it does |
 |---|---|

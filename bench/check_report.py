@@ -17,6 +17,23 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIMENSIONS = ("context", "speed", "coding", "vision")
 
+sys.path.insert(0, HERE)
+import capabilities as caps  # noqa: E402
+
+
+def summary_rows(report):
+    """The summary table as lists of cells, header excluded."""
+    lines = report.split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith("| Model |") and "Vision pass rate" in line:
+            rows = []
+            for row in lines[i + 2:]:
+                if not row.startswith("|"):
+                    break
+                rows.append([c.strip() for c in row.strip().strip("|").split("|")])
+            return rows
+    return []
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -35,13 +52,39 @@ def main():
     def check(name, ok, evidence):
         checks.append((name, bool(ok), evidence))
 
-    # 1 every profile answered in every dimension
+    # 1 every profile answered in every dimension it can run here. A profile
+    # with no ROCm image path has no vision rows by design, so that cell is
+    # exempt and the report must say why instead.
     missing = [(p, d) for p in profiles for d in DIMENSIONS
+               if not (d == "vision" and not caps.has_vision(p))
                if not any(r["model_profile"] == p and r.get("dimension") == d
                           and r.get("verdict") in ("pass", "ok", "fail")
                           and (r.get("run") or 0) >= 1 for r in rows)]
-    check("all three models answered at least once in every dimension",
+    check(f"all {len(profiles)} models answered at least once in every dimension they can run",
           not missing, f"missing cells: {missing or 'none'}")
+
+    # 1b a profile with no vision must say n/a with a reason in its summary
+    # vision cell, never a pass count. The check reads the cell, not the line:
+    # the same summary row carries legitimate counts in its other columns.
+    no_vision = [p for p in profiles if not caps.has_vision(p)]
+    if no_vision:
+        last_cells = [(cells[0], cells[-1]) for cells in summary_rows(report)]
+        na_cells = [c for c in last_cells if c[1] == caps.VISION_NA]
+        zero = [c for c in last_cells if c[1] == "0/18"]
+        check("a model with no vision path reads n/a with a reason, never a pass count",
+              len(na_cells) == len(no_vision) and not zero,
+              f"{len(no_vision)} no-vision model(s), {len(na_cells)} n/a cell(s), "
+              f"'0/18' cells: {len(zero)}")
+
+    # 1c every row records the regime it was measured under
+    no_regime = [r for r in rows if (r.get("run") or 0) >= 1
+                 and r.get("dimension") in ("speed", "coding", "vision", "context")
+                 and not r.get("regime")]
+    check("every measured row records its regime (resident or streaming)",
+          not no_regime, f"{len(rows)} rows, {len(no_regime)} without a regime")
+    check("the report states that a streamed number and a resident number differ",
+          "not the same measurement" in report,
+          "regime note present" if "not the same measurement" in report else "regime note missing")
 
     # 2 context reports loading and passing separately, and records achieved tokens
     needle = [r for r in rows if r.get("dimension") == "context"
@@ -74,12 +117,14 @@ def main():
     vision_cases = sorted({r["case_id"] for r in rows
                            if r.get("dimension") == "vision"
                            and not str(r["case_id"]).endswith("_control")})
-    no_control = [(p, c) for p in profiles for c in vision_cases
+    no_control = [(p, c) for p in profiles if caps.has_vision(p) for c in vision_cases
                   if not any(r["model_profile"] == p
                              and r["case_id"] == c + "_control"
                              and (r.get("run") or 0) >= 1 for r in rows)]
-    check("every vision case has a control result for every model",
-          not no_control, f"{len(vision_cases)} cases x {len(profiles)} models, missing: {no_control or 'none'}")
+    check("every vision case has a control result for every model with vision",
+          not no_control, f"{len(vision_cases)} cases x "
+                          f"{sum(1 for p in profiles if caps.has_vision(p))} models, "
+                          f"missing: {no_control or 'none'}")
 
     # 6 the free-text case really was graded by the aiand model
     graded = [r for r in rows if (r.get("grader") or {}).get("verdict") in ("pass", "fail")]

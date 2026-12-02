@@ -82,7 +82,10 @@ load_model_profile() {
       MODEL_BYTES=365713686528
       MODEL_CTX=4096
       MODEL_SSD=1
-      MODEL_NOTE="DeepSeek V4.1 Flash 1017, IQ2_XXS/Q2_K imatrix, 340.60 GiB. Cannot be resident: 189 GiB of Engram tables are read from disk, so it needs --ssd-streaming. ROCm does text only."
+      MODEL_VISION_REPO="antirez/deepseek-v4.1-flash-gguf"
+      MODEL_VISION_FILE="DeepSeek-V4.1-Flash-Vision.gguf"
+      MODEL_VISION_BYTES=970555552
+      MODEL_NOTE="DeepSeek V4.1 Flash 1017, IQ2_XXS/Q2_K imatrix, 340.60 GiB. Cannot be resident: 189 GiB of Engram tables are read from disk, so it needs --ssd-streaming. ROCm does text only: upstream docs/MODELS.md says V4.1 vision is Metal-only, so the encoder on disk does not mean vision works here."
       ;;
     v4flash-vision)
       MODEL_REPO="antirez/deepseek-v4-gguf"

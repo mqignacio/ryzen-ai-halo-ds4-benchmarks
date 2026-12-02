@@ -30,14 +30,15 @@ import sys
 import time
 from fractions import Fraction
 
+import capabilities as caps
 import ds4_client as ds4
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES_PATH = os.path.join(HERE, "cases", "subjective", "cases.json")
 
-PROFILES = ["v4flash-vision", "glm53-q2", "qwen38-q2"]
-POSITIONS = ("A", "B", "C")
-MIN_PER_POSITION = 3          # 11 cases, 3 models: 3 is the most that can be guaranteed
+PROFILES = caps.PROFILES
+POSITIONS = ("A", "B", "C", "D")
+MIN_PER_POSITION = 2          # 11 cases, 4 models: 2 is the most that can be guaranteed
 SHUFFLE_SEED = 20261201
 SAMPLING_SEED = 20261201
 TEMPERATURE = 0
@@ -90,7 +91,8 @@ def generate(results_dir, profiles, only_cases=None, force=False):
             log(f"  LOAD FAILED: {info.get('failure')} :: {(info.get('log_tail') or '')[-400:]}")
             ds4.stop_server()
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                        "model_profile": profile, "model_id": None, "dimension": "load",
+                        "model_profile": profile, "regime": caps.regime(profile),
+                        "model_id": None, "dimension": "load",
                         "case_id": "load", "run": 0, "params": {"env": info.get("env")},
                         "response_text": "", "reasoning_chars": 0, "usage": None,
                         "latency_s": info.get("load_s"), "finish_reason": None,
@@ -100,7 +102,8 @@ def generate(results_dir, profiles, only_cases=None, force=False):
         log(f"  model id {model}, ctx {info.get('advertised_ctx')}, "
             f"load {info.get('load_s')}s, planned {info.get('planned_gib')} GiB")
         log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "model_profile": profile, "model_id": model, "dimension": "load",
+                    "model_profile": profile, "regime": caps.regime(profile),
+                    "model_id": model, "dimension": "load",
                     "case_id": "load", "run": 0,
                     "params": {"env": info.get("env"),
                                "advertised_ctx": info.get("advertised_ctx"),
@@ -202,10 +205,10 @@ def identity_patterns(model_ids):
     Longest first so `DeepSeek-V4-Flash-Vision-Exp` is replaced before `DeepSeek`.
     """
     pats = [re.escape(m) for m in model_ids if m]
-    pats += [r"v4flash-vision", r"glm53-q2", r"qwen38-q2",
+    pats += [r"v4flash-vision", r"glm53-q2", r"qwen38-q2", r"ds41f-q2",
              r"deepseek[\w.\-]*", r"qwen[\w.\-]*", r"glm[\w.\-]*",
              r"v4[\s\-]*flash(?:[\s\-]*vision)?", r"flash[\s\-]*next",
-             r"qwen[\s\-]*3\.8", r"glm[\s\-]*5\.3"]
+             r"qwen[\s\-]*3\.8", r"glm[\s\-]*5\.3", r"v?4\.1[\s\-]*flash"]
     seen, out = set(), []
     for p in sorted(pats, key=len, reverse=True):
         if p.lower() not in seen:
@@ -535,8 +538,8 @@ INSTRUCTIONS = """# Blind scoring packet — subjective dimensions
 
 **Read this before anything else.**
 
-This packet holds 11 cases. Each case has a brief and three answers, labelled
-`A`, `B`, `C`. The labels were shuffled per case, so the same letter is not the
+This packet holds 11 cases. Each case has a brief and four answers, labelled
+`A` to `D`. The labels were shuffled per case, so the same letter is not the
 same model twice.
 
 How to score:
@@ -609,10 +612,10 @@ def render_packet(bundle, cases, dims, answer_text, assists):
                 out.append("")
             out.append(f"\n### Your scores — Case {case['id']}\n")
             if case.get("human_scored"):
-                out.append("| Criterion | A | B | C |")
-                out.append("|---|---|---|---|")
+                out.append("| Criterion | " + " | ".join(POSITIONS) + " |")
+                out.append("|---|" + "---|" * len(POSITIONS))
                 for crit in dim["criteria"]:
-                    out.append(f"| {crit} |  |  |  |")
+                    out.append(f"| {crit} | " + " | ".join("" for _ in POSITIONS) + " |")
             else:
                 out.append("No human score needed: the final answer is checked mechanically.")
             out.append("")
@@ -650,7 +653,8 @@ def render_assists(case, assists):
                 ("supporting_evidence", "supporting evidence present")]
     else:
         if not case.get("human_scored"):
-            out = ["| Measure | A | B | C |", "|---|---|---|---|"]
+            out = ["| Measure | " + " | ".join(POSITIONS) + " |",
+                   "|---|" + "---|" * len(POSITIONS)]
             out.append("| final answer, as written | " + " | ".join(
                 _cell(r.get("final_answer_raw")) for r in rows) + " |")
             out.append("| parsed value | " + " | ".join(
@@ -664,7 +668,8 @@ def render_assists(case, assists):
             return "\n".join(out)
         return "No mechanical assist defined for this case; score it from the rubric."
 
-    out = ["| Measure | A | B | C |", "|---|---|---|---|"]
+    out = ["| Measure | " + " | ".join(POSITIONS) + " |",
+           "|---|" + "---|" * len(POSITIONS)]
     for field, label in keys:
         out.append(f"| {label} | " + " | ".join(_cell(r.get(field)) for r in rows) + " |")
     return "\n".join(out)
@@ -726,12 +731,12 @@ def verify(results_dir):
     check("every answer is stop, or length after a larger-budget re-run", not bad,
           "all accounted for" if not bad else "; ".join(bad))
 
-    counts = {p: [0, 0, 0] for p in PROFILES}
+    counts = {p: [0] * len(POSITIONS) for p in PROFILES}
     for positions in key["positions"].values():
         for i, pos in enumerate(POSITIONS):
             counts[positions[pos]["profile"]][i] += 1
     thin = [f"{p} {c}" for p, c in counts.items() if min(c) < MIN_PER_POSITION]
-    check("every model in every position at least 3 times", not thin,
+    check(f"every model in every position at least {MIN_PER_POSITION} times", not thin,
           json.dumps(counts) if not thin else "; ".join(thin))
 
     missing = []
@@ -741,7 +746,7 @@ def verify(results_dir):
             if not block.strip():
                 missing.append(f"{case['id']}/{pos}")
     check("every answer present and non-empty", not missing,
-          "11 cases x 3" if not missing else ", ".join(missing))
+          f"{len(cases)} cases x {len(POSITIONS)}" if not missing else ", ".join(missing))
 
     placeholders = [(c["id"], p) for c in cases for p in POSITIONS
                     if _answer_block(packet, c["id"], p).startswith("[No answer text.")]
@@ -757,7 +762,7 @@ def verify(results_dir):
         found = set()
         for line in table or []:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if cells and cells[0] in crits and len(cells) == 4:
+            if cells and cells[0] in crits and len(cells) == len(POSITIONS) + 1:
                 found.add(cells[0])
         if found != set(crits):
             table_missing.append(case["id"])
@@ -786,7 +791,7 @@ def _answer_block(packet, case_id, pos):
     # Stop only at the packet's own headings: an answer may contain its own
     # `### Something` headings, so a bare `### ` lookahead would truncate it.
     m = re.search(rf"^### Answer {pos}\n(.*?)"
-                  r"(?=^### Answer [ABC]$|^### Your scores|^### Computed counts|\Z)",
+                  r"(?=^### Answer [A-D]$|^### Your scores|^### Computed counts|\Z)",
                   section, re.M | re.S)
     return m.group(1).strip() if m else ""
 
@@ -913,6 +918,27 @@ not PagedAttention with a new name because the split precision is per layer."""
        json.dumps(counts))
     ok("position assignment is not identity-ordered",
        any(assign[cid] != PROFILES for cid in assign))
+
+    # the packet really has one answer per position, and four score columns
+    bundle = load_cases()
+    cases = bundle["cases"]
+    answer_text = {(c["id"], p): f"answer {c['id']} {p}" for c in cases for p in POSITIONS}
+    assists = {(c["id"], p): {} for c in cases for p in POSITIONS}
+    packet = render_packet(bundle, cases, bundle["dimensions"], answer_text, assists)
+    ok("packet has one answer per position for every case",
+       all(_answer_block(packet, c["id"], p) == f"answer {c['id']} {p}"
+           for c in cases for p in POSITIONS),
+       f"{len(cases)} cases x {len(POSITIONS)} positions")
+    ok("packet score table has one column per position",
+       "| Criterion | " + " | ".join(POSITIONS) + " |" in packet)
+    ok("packet says four answers, not three",
+       "four answers" in packet and "three answers" not in packet)
+    ok("packet has no model identity with four positions",
+       not re.search(r"deepseek|qwen|glm|ds41f|v4\.1", packet, re.I))
+    ok("sanitise removes a V4.1 identity",
+       not re.search(r"v4\.1|4\.1 flash|deepseek",
+                     sanitise("I am DeepSeek V4.1 Flash, a local model.", [])[0], re.I),
+       sanitise("I am DeepSeek V4.1 Flash, a local model.", [])[0])
 
     log("")
     log(f"{'ALL PASS' if not fails else str(len(fails)) + ' FAILED'}")
