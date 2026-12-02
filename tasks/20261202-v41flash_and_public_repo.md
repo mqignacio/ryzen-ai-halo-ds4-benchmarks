@@ -51,8 +51,8 @@ table.
 - **Stage 3b approved**: attempt ROCm vision for V4.1. If it fails, publish the
   text-only four-model result and record the failure with the error text. The
   text-only result is the deliverable either way; 3b can only add to it.
-- **Repo names decided**: local folder `proj-strix-halo-ds4-benchmarks` (the
-  human renames it), public repo `strix-halo-ds4-benchmarks`. The human creates
+- **Repo names decided**: local folder `proj-ryzen-ai-halo-ds4-benchmarks` (the
+  human renames it), public repo `ryzen-ai-halo-ds4-benchmarks`. The human creates
   the GitHub remote when this plan says the tree is ready, not before.
 - The download and the implementation happen in the next session, not this one.
 
@@ -64,6 +64,24 @@ table.
 | `glm53-q2` | GLM 5.3 Flash Q2 | resident | yes |
 | `qwen38-q2` | Qwen3.8 Flash Next Q2 | resident | yes |
 | `ds41f-q2` | DeepSeek V4.1 Flash 1017 IQ2_XXS/Q2_K | SSD streaming | **no** |
+
+## Next session — stages 0, 2 and 1, in that order
+
+The download blocks everything, so it starts first and runs in the background
+while the harness work happens. Do not sit and wait for it.
+
+1. **Stage 0 first:** check free disk, then start the download in the background
+   with a log file. Record the PID and the log path.
+2. **Stage 2 while it downloads:** the four-model harness changes and both
+   selftests, one commit. This does not need the model on disk — build a packet
+   from fixture answers to prove the four-position path works.
+3. **Stage 0 exit checks**, then **Stage 1**, the validation gate.
+4. Report the gate numbers. If the gate passes, start the Stage 3 objective run
+   in the background (it is resumable) and report its log path. If it fails,
+   stop and write the finding up as the result.
+
+Not in this session: Stage 3b (it needs Stage 3's text-only result first),
+Stage 4 (publish), the folder rename (the human does it), and any GitHub remote.
 
 ## Stage 0 — download, start this first
 
@@ -208,13 +226,13 @@ Two things this stage must not do:
       `bench/run_objective.py`, which is fine; a key value is not.
 - [ ] Note in the README that `pi/models.ds4.json` contains the placeholder key
       `dsv4-local`, which is a local dummy, not a credential.
-- [ ] Check the repo name: the folder becomes `proj-strix-halo-ds4-benchmarks`
+- [ ] Check the repo name: the folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`
       (the human renames it) and the public repo is
-      `strix-halo-ds4-benchmarks`. Re-run the selftests after the rename — the
+      `ryzen-ai-halo-ds4-benchmarks`. Re-run the selftests after the rename — the
       key files hold an absolute `results_dir` path that goes stale.
 - [ ] Tag `v1.0.0` so published numbers map to a commit.
 - [ ] **Then** tell the human to create the empty GitHub repo
-      `strix-halo-ds4-benchmarks`. Do not ask earlier: an empty remote invites a
+      `ryzen-ai-halo-ds4-benchmarks`. Do not ask earlier: an empty remote invites a
       push of a tree that still has absolute paths in it.
 - [ ] Add the remote, push the branch and the tag, and confirm the pushed tree
       matches `git rev-parse HEAD`.

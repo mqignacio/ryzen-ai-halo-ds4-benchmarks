@@ -376,7 +376,7 @@ decided: if it fails, publish the text-only result and record the error. A
 second 340 GiB download only happens if the encoder hashes differ.
 
 ### Stage 22 — public repo — `[not_started]`
-Local folder becomes `proj-strix-halo-ds4-benchmarks`, public repo
-`strix-halo-ds4-benchmarks`. MIT licence, top-level README, absolute-path scrub,
+Local folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`, public repo
+`ryzen-ai-halo-ds4-benchmarks`. MIT licence, top-level README, absolute-path scrub,
 full-history secret scan, `v1.0.0` tag, then the human creates the empty GitHub
 remote and the push happens after that. Single judge, stated as a limitation.
