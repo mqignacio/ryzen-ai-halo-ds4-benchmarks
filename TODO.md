@@ -107,7 +107,9 @@ source at
 ## Stages 6-9 — two more models (2026-11-19)
 
 Chosen by the human: GLM 5.3 Flash in this session (D1 revised). DeepSeek V4.1
-Flash is deferred — it has no model of comparable size to V4 Flash (stage 8).
+Flash was deferred on 2026-11-19 because it has no model of comparable size to
+V4 Flash (stage 8); that decision was reversed on 2026-12-02 and V4.1 Flash is
+now stage 19.
 
 ### Stage 6 — model profiles — `[completed]`
 - [x] `scripts/models.sh`: one profile per GGUF (repo, exact bytes, ctx, streaming, mtp)
@@ -131,9 +133,11 @@ Flash is deferred — it has no model of comparable size to V4 Flash (stage 8).
       real run. It also ran `git init` and committed on its own, following the
       global agent instructions.
 
-### Stage 8 — DeepSeek V4.1 Flash 1017 — `[deferred out of this session]`
+### Stage 8 — DeepSeek V4.1 Flash 1017 — `[reversed 2026-12-02]`
 Dropped by the human on 2026-11-29: there is no V4.1 Flash model of comparable
-size to V4 Flash. Every main V4.1 Flash GGUF is 340.60 GiB (V4 Flash is
+size to V4 Flash. **Reversed on 2026-12-02**: the human chose Option A, so V4.1
+Flash joins the comparison as a fourth, streaming-only column. Its size did not
+change; the decision did. Every main V4.1 Flash GGUF is 340.60 GiB (V4 Flash is
 80.76 GiB), and the three Q2 candidates are distinct checkpoints, not
 duplicates:
 
@@ -348,4 +352,22 @@ case. Not a leaderboard.
 - MTP speculative decoding and DSpark support weights.
 - KV cache disk offload (script supports it via `KV_CACHE=1`, off by default).
 - HuggingFace chat-ui web front end.
-- DeepSeek V4.1 Flash: no model of comparable size exists (smallest is 340.60 GiB).
+
+## Stages 19-21 — V4.1 Flash, four-model re-run, public repo (planned)
+Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.
+
+### Stage 19 — DeepSeek V4.1 Flash on the box — `[not_started]`
+Download 340.60 GiB + the 0.90 GiB encoder, then a hard validation gate: decode
+tok/s and first-answer latency at 4k and 32k. If it is not usable interactively,
+the finding is the deliverable and Stage 20 is skipped.
+Vision: the 1017 encoder exists, but upstream ds4 documents V4.1 vision as
+Metal-only; a patched `kyuz0/ds4` build claims ROCm vision. That is a separate,
+optional experiment, not part of the main table.
+
+### Stage 20 — four-model re-run — `[not_started]`
+Both benchmarks, one results directory, V4.1 vision cell `n/a` with a reason.
+Subjective packet grows to four positions and 188 score cells.
+
+### Stage 21 — public repo — `[not_started]`
+MIT licence, top-level README, absolute-path scrub, full-history secret scan,
+`v1.0.0` tag. Single judge, stated as a limitation.
