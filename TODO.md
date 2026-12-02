@@ -367,8 +367,10 @@ patched build; it never enters the main table.
 
 - [x] Free disk checked: 1.3 TiB available, the 400 GiB requirement passes
 - [x] Both encoders downloaded and verified at exactly 970,555,552 bytes each
-- [ ] 340.60 GiB language model downloading, started 2026-12-02 12:45 PST,
-      log `logs/pull-v41-20261202.log`
+- [ ] 340.60 GiB language model: the first attempt (12:45 PST) failed at about
+      80% on a Hub Xet error and deleted the partial. Re-started 22:28 PST with
+      `scripts/fetch-resumable.sh` (8 resumable parts, SHA-256 checked against the
+      Hub's LFS id), log `logs/pull-v41-model-20261202.log`
 - [ ] Stage 0 exit checks: exact bytes, GGUF magic, SHA-256 of both encoders
 - [ ] Stage 1 gate: load at 4k and 32k, decode tok/s, first-answer latency, disk
       behaviour, one vision request

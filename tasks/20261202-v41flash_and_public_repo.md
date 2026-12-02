@@ -88,13 +88,31 @@ Stage 4 (publish), the folder rename (the human does it), and any GitHub remote.
 The download is the long pole and blocks everything. Start it before any code.
 
 Driver: `scripts/pull-v41-set.sh`. Started 2026-12-02 12:45 PST as PID 2379088,
-log at `logs/pull-v41-20261202.log`. The two encoders finished first, as planned;
-the 340.60 GiB language model is still running.
+log at `logs/pull-v41-20261202.log`. The two encoders finished first, as planned.
+
+**The language model download failed at about 80% and the partial file was
+deleted.** At 21:20 PST the Hub's Xet path stopped with `RuntimeError: Task
+error: File reconstruction error: CAS Client Error: Request middleware error:
+error sending request for url (https://us.aws.cdn.hf.co/xorbs/default/2588daa...)`
+and removed the `.incomplete` file on the way out, so about eight hours of
+transfer were lost. The plain `hf` path is not an option for this file: it
+refuses with "The file is too large to be downloaded using the regular download
+method."
+
+The signed CDN URL does serve HTTP byte ranges (`206` with
+`content-range: bytes a-b/365713686528`), so the retry uses
+`scripts/fetch-resumable.sh`: 8 contiguous parts, each response appended
+straight into its part file, a fresh signed URL every pass, then a byte-count and
+SHA-256 check against the Hub's LFS object id. Restarted 22:28 PST, log at
+`logs/pull-v41-model-20261202.log`, process group in
+`~/ds4/.parts/<file>/pgid`. The mechanism was proved first on the 0.90 GiB
+encoder: killed at 27.85%, resumed from disk, finished, hash matched.
 
 - [x] Confirm free disk ≥ 400 GiB (`df -h ~`). 1.3 TiB available, 611 G used of
       1.9 T on `/`, so the requirement passes with room for the repo and results.
 - [ ] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf --local-dir ~/ds4`
-      started, in progress
+      first attempt failed at about 80% and deleted the partial; re-started with
+      `scripts/fetch-resumable.sh` and 8 parts
 - [x] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-Vision.gguf --local-dir ~/ds4`
 - [x] `hf download kyuz0/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-vision-BF16.gguf --local-dir ~/ds4`
 - [ ] Exit check: exact byte counts — 365,713,686,528 for the language model,
