@@ -130,9 +130,14 @@ def per_model(bundle, key, scores):
     return out
 
 
-def fmt_med_spread(values, places=2):
+def num(v):
+    """Two decimals at most, and no trailing zeros: 5 -> '5', 3.3333 -> '3.33'."""
+    return f"{v:.2f}".rstrip("0").rstrip(".") if abs(v - round(v)) > 1e-9 else f"{int(round(v))}"
+
+
+def fmt_med_spread(values):
     med, lo, hi = median_spread(values)
-    return f"{med:.{places}f} ({lo}–{hi})"
+    return f"{num(med)} ({num(lo)}–{num(hi)})"
 
 
 # --------------------------------------------------------------- assist ranks
@@ -183,12 +188,48 @@ def answer_text(packet, case_id, pos):
     return m.group(1).strip() if m else ""
 
 
-def build_report(bundle, packet, key, scores, packet_path, key_path):
+def fmt2(v):
+    return f"{v:.2f}"
+
+
+def plural(n, word):
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def order_string(values, fmt=fmt2):
+    """`a 5.00 > b 4.60 = c 4.20`, with ties marked instead of hidden."""
+    items = sorted(values.items(), key=lambda kv: (-kv[1], kv[0]))
+    out = []
+    for i, (model, value) in enumerate(items):
+        if i == 0:
+            out.append(f"{model} {fmt(value)}")
+        else:
+            sep = "=" if abs(value - items[i - 1][1]) < 1e-9 else ">"
+            out.append(f"{sep} {model} {fmt(value)}")
+    return " ".join(out)
+
+
+def build_report(bundle, packet, key, scores, packet_path, key_path, results_dir=None):
     cases = {c["id"]: c for c in bundle["cases"]}
     dims = bundle["dimensions"]
     stats = per_model(bundle, key, scores)
     model_ids = {pos["profile"]: pos.get("model_id") for positions in key["positions"].values()
                  for pos in positions.values()}
+
+    raw_rows = []
+    if results_dir:
+        raw_file = os.path.join(results_dir, "raw_subjective.jsonl")
+        if os.path.exists(raw_file):
+            with open(raw_file, encoding="utf-8") as f:
+                raw_rows = [json.loads(line) for line in f if line.strip()]
+    ans_rows = [r for r in raw_rows if r.get("dimension") == "subjective"]
+    ok_rows = [r for r in ans_rows if r.get("verdict") == "ok"]
+    trunc_rows = [r for r in ans_rows if r.get("verdict") == "truncated"]
+    rerun_pairs = {(r.get("model_profile"), r.get("case_id")) for r in ans_rows
+                   if (r.get("attempt") or 1) >= 2}
+    no_answer = [(cid, pos, info) for cid, positions in key["positions"].items()
+                 for pos, info in positions.items() if info.get("finish_reason") != "stop"]
+
     L = []
     A = L.append
 
@@ -199,12 +240,13 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
     A("|---|---|")
     A(f"| Generated | {time.strftime('%Y-%m-%dT%H:%M:%S%z')} |")
     A("| Machine | AMD Ryzen AI MAX+ 395 (Strix Halo, `gfx1151`), 125.12 GiB RAM, 110 GiB GPU shared pool |")
-    A(f"| Packet | `{os.path.relpath(packet_path)}` (SHA-256 at scoring `{sha256(packet_path)}`) |")
+    A(f"| Packet | `{os.path.relpath(packet_path)}` (SHA-256 of the scored packet at report time: `{sha256(packet_path)}`) |")
     A(f"| Key | `{os.path.relpath(key_path)}` |")
     A(f"| Scores confirmed complete | {key.get('scores_confirmed_at')} |")
-    A(f"| Judge | one human, scoring blind |")
-    A(f"| Answers per case | 3, one per model, order shuffled per case |")
+    A("| Judge | one human, scoring blind |")
+    A("| Answers per case | 3, one per model, order shuffled per case |")
     A("")
+
     A("## Read this first\n")
     A("This is a small, single-machine, single-judge comparison of three low-bit "
       "local quantizations. It is useful for choosing which model to load on this "
@@ -215,6 +257,37 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
       "model at `temperature: 0`, so run-to-run variance is not in these numbers. "
       "The sample is 3 writing briefs, 2 planning briefs, 4 reasoning problems "
       "and 2 innovation problems: 11 cases in total.\n")
+    if no_answer:
+        A(f"One case has no answer at all: in {no_answer[0][0]}, the "
+          f"{DISPLAY.get(no_answer[0][2]['profile'], no_answer[0][2]['profile'])} "
+          "answer is a placeholder, because the model spent its whole output "
+          "budget on reasoning twice and returned no text. The judge scored it 1, "
+          "as the packet instructed. It is the lowest case mean in the report, "
+          "and it sets the bottom of that model's innovation range.\n")
+
+    if stats:
+        A("## Summary\n")
+        A("Highest median case mean per dimension. Ties are named as ties.\n")
+        for dim in dims:
+            dim_stats = stats.get(dim["id"])
+            if not dim_stats:
+                continue
+            med = {p: statistics.median(list(dim_stats[p]["case_means"].values()))
+                   for p in PROFILES if p in dim_stats}
+            if not med:
+                continue
+            top = max(med.values())
+            winners = [p for p in PROFILES if p in med and abs(med[p] - top) < 1e-9]
+            scope = (" over the 2 human-scored problems" if dim["id"] == "reasoning" else "")
+            A(f"- {dim['title']}{scope}: {' and '.join(DISPLAY[p] for p in winners)} "
+              f"at {num(top)} of 5.")
+        A("- R1 and R2: all three models answered both correctly, so those two "
+          "cases separate nothing.")
+        if no_answer:
+            A(f"- {no_answer[0][0]} has no answer from "
+              f"{DISPLAY.get(no_answer[0][2]['profile'], no_answer[0][2]['profile'])} "
+              "and was scored 1.")
+        A("")
 
     A("## Models under test\n")
     A("| Profile | Model id seen on `/v1/models` |")
@@ -227,28 +300,53 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
     A("- Same brief, byte for byte, for all three models. Each brief supplies the "
       "facts it needs, so a claim can be checked against the brief.")
     A("- `temperature: 0`, fixed `seed`, thinking on, `max_tokens` set per case. "
-      "Every response was checked for `finish_reason`; a `length` answer was "
-      "re-run once at four times the budget. The selected attempt per answer is "
-      "in the key.")
+      "Every response was checked for `finish_reason`. A `length` answer was "
+      "re-run at four times the budget, and at eight times if the first re-run "
+      "also hit the cap. The selected attempt per answer is in the key.")
     A("- Answers were shuffled per case with a seeded RNG, then constrained so no "
       "model sits in the same position more than its share: every model appears "
       "in each of A, B, C at least three times across the 11 cases.")
-    A("- Answers were normalised for whitespace and stripped of any sentence that "
-      "named a model or claimed an identity. "
-      f"{len(key.get('redactions', []))} redaction(s) are listed in the key with "
-      "the removed text.")
+    A("- Answers were normalised for whitespace. Any model name was replaced with "
+      "`[a local model]`, and a sentence that claimed an identity was removed. "
+      f"{plural(len(key.get('redactions', [])), 'redaction')} are listed in the key "
+      "with the removed text.")
     A("- No model judged another model. The `aiand` API was not used in this session.")
     A("")
 
-    # --- per dimension results
+    if ans_rows:
+        A("## Generation outcome\n")
+        A("| | |")
+        A("|---|---|")
+        A(f"| Answer rows generated | {len(ans_rows)} |")
+        A(f"| Clean (`finish_reason: stop`) | {len(ok_rows)} |")
+        A(f"| Truncated (`length`) | {len(trunc_rows)} |")
+        A(f"| Cases that needed a re-run | {len(rerun_pairs)} of 33 |")
+        A(f"| Cases with no answer at all | {len(no_answer)} of 33 |")
+        A("")
+        if no_answer:
+            for cid, pos, info in no_answer:
+                detail = [r for r in ans_rows if r.get("case_id") == cid
+                          and r.get("model_profile") == info["profile"]]
+                spent = ", then ".join(
+                    f"{round(r.get('latency_s') or 0):,} s and "
+                    f"{(r.get('reasoning_chars') or 0):,} reasoning chars"
+                    for r in detail)
+                A(f"- {cid}, position {pos} ({DISPLAY.get(info['profile'], info['profile'])}): "
+                  f"{len(detail)} attempt(s), {spent}. No text returned.\n")
+
     for dim in dims:
         dim_stats = stats.get(dim["id"], {})
         if not dim_stats:
             continue
         n = SAMPLE_SIZES[dim["id"]]
         A(f"## Dimension {dim['number']} — {dim['title']}\n")
-        A(f"Sample: {n} case(s). Median per criterion across cases, with the "
-          f"observed range in brackets.\n")
+        if dim["id"] == "reasoning":
+            A("Sample: 4 problems. R1 and R2 are checked mechanically and are not "
+              "human-scored; the medians below cover the 2 human-scored problems "
+              "(R3, R4).\n")
+        else:
+            A(f"Sample: {plural(n, 'case')}. Median per criterion across cases, "
+              f"with the observed range in brackets.\n")
         A("| Criterion | " + " | ".join(DISPLAY[p] for p in PROFILES) + " |")
         A("|---|" + "---|" * len(PROFILES))
         for crit in dim["criteria"]:
@@ -262,21 +360,22 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
             if dim_stats.get(p, {}).get("case_means") else "—" for p in PROFILES) + " |")
         A("")
         A("Per-case means:\n")
-        case_ids = [c["id"] for c in bundle["cases"] if c["dimension"] == dim["id"]]
+        case_ids = [c["id"] for c in bundle["cases"]
+                    if c["dimension"] == dim["id"] and c.get("human_scored")]
         A("| Case | " + " | ".join(PROFILES) + " |")
         A("|---|" + "---|" * len(PROFILES))
         for case_id in case_ids:
             A(f"| {case_id} | " + " | ".join(
-                f"{dim_stats[p]['case_means'][case_id]:.2f}"
+                fmt2(dim_stats[p]["case_means"][case_id])
                 if case_id in dim_stats.get(p, {}).get("case_means", {}) else "—"
                 for p in PROFILES) + " |")
         A("")
 
-    # --- mechanical checks
     A("## Mechanically checked answers (R1, R2)\n")
     A("These two have one right answer. The check is numeric equality on the last "
-      "`Final answer:` line, so `27/216`, `1/8` and `0.125` all count as correct.\n")
-    A("| Case | Expected | Careless answer | " + " | ".join(PROFILES) + " |")
+      "`Final answer:` line, so `27/216`, `1/8` and `0.125` all count as correct. "
+      "Neither case separates the models.\n")
+    A("| Case | Expected | Careless answer | " + " | ".join(DISPLAY[p] for p in PROFILES) + " |")
     A("|---|---|---|" + "---|" * len(PROFILES))
     for case_id in ("R1", "R2"):
         case = cases[case_id]
@@ -298,14 +397,11 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
                 correct[profile] += 1
     A("Exact-match count: " + ", ".join(f"{DISPLAY[p]} {correct[p]}/2" for p in PROFILES) + ".\n")
 
-    # --- disagreement
     A("## Where the models disagreed most\n")
     rows = []
     for case_id, crits in scores.items():
-        means = {}
-        for pos in POSITIONS:
-            model = key["positions"][case_id][pos]["profile"]
-            means[model] = statistics.mean(crits[c][pos] for c in crits)
+        means = {key["positions"][case_id][p]["profile"]:
+                 statistics.mean(crits[c][p] for c in crits) for p in POSITIONS}
         spread = max(means.values()) - min(means.values())
         worst_crit, worst_gap = None, -1
         for crit in crits:
@@ -316,27 +412,32 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
         rows.append((spread, case_id, means, worst_crit, worst_gap))
     rows.sort(reverse=True)
     for spread, case_id, means, worst_crit, gap in rows[:3]:
-        hi = max(means, key=means.get)
-        lo = min(means, key=means.get)
+        top, bottom = max(means.values()), min(means.values())
+        his = [p for p in PROFILES if abs(means[p] - top) < 1e-9]
+        los = [p for p in PROFILES if abs(means[p] - bottom) < 1e-9]
         A(f"### Case {case_id} — {cases[case_id]['title']}\n")
-        A(f"Case means: " + ", ".join(f"{DISPLAY[p]} {means[p]:.2f}" for p in PROFILES)
-          + f". Widest single criterion: **{worst_crit}**, {gap} point(s) apart.\n")
-        A(f"Highest on this case: {DISPLAY[hi]}. Lowest: {DISPLAY[lo]}.\n")
+        A("Case means: " + ", ".join(f"{DISPLAY[p]} {fmt2(means[p])}" for p in PROFILES)
+          + f". Widest single criterion: **{worst_crit}**, {plural(gap, 'point')} apart.\n")
+        A(f"Highest on this case: {' and '.join(DISPLAY[p] for p in his)}. "
+          f"Lowest: {' and '.join(DISPLAY[p] for p in los)}.\n")
+        hi, lo = his[0], los[0]
         for label, model in (("Highest-scoring answer", hi), ("Lowest-scoring answer", lo)):
             pos = next(p for p, v in key["positions"][case_id].items() if v["profile"] == model)
             text = answer_text(packet, case_id, pos)
-            quote = " ".join(text.split())[:520]
+            flat = " ".join(text.split())
+            quote = flat[:520]
             A(f"{label} ({DISPLAY[model]}, position {pos} in the packet):\n")
-            A(f"> {quote}{'…' if len(' '.join(text.split())) > 520 else ''}\n")
+            A(f"> {quote}{'…' if len(flat) > 520 else ''}\n")
     A("")
 
-    # --- assist agreement
     A("## Human scores vs the objective assists\n")
     A("The assists are counts and presence checks, not measurements. This section "
-      "says whether they pointed the same way as the human, and where they did not.\n")
-    A("| Case | Human order (best first) | Assist order (best first) | Same order? |")
+      "says whether they pointed the same way as the human, and where they could "
+      "not point at all.\n")
+    A("| Case | Human order (case mean) | Assist order (count) | Concordant pairs |")
     A("|---|---|---|---|")
     agree_total = pair_total = 0
+    tied, disagreed = [], []
     for case_id, crits in scores.items():
         case = cases[case_id]
         if case["dimension"] not in ("writing", "planning", "innovation"):
@@ -347,22 +448,33 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
         for p in POSITIONS:
             profile = key["positions"][case_id][p]["profile"]
             assist[profile] = assist_metric(case, answer_text(packet, case_id, p))
-        h_order = sorted(PROFILES, key=lambda m: -human[m])
-        a_order = sorted(PROFILES, key=lambda m: -assist[m])
         agree, total = pairwise_concordance(human, assist)
+        assist_tied = len({round(v, 6) for v in assist.values()}) == 1
+        human_tied = len({round(v, 6) for v in human.values()}) == 1
+        if assist_tied:
+            verdict = "assist tied: same count for all three"
+            tied.append(case_id)
+        elif human_tied:
+            verdict = "human tied"
+        else:
+            verdict = f"{agree}/{total}"
+            if agree < total:
+                disagreed.append(case_id)
         agree_total += agree
         pair_total += total
-        A(f"| {case_id} | {', '.join(h_order)} | {', '.join(a_order)} | "
-          f"{agree}/{total} pairs |")
+        A(f"| {case_id} | {order_string(human)} | {order_string(assist, lambda v: f'{v:g}')} | {verdict} |")
     A("")
-    if pair_total:
-        A(f"Pairwise agreement: **{agree_total}/{pair_total}** model pairs were "
-          f"ordered the same way by the human and by the assist. Cases in the "
-          "table where the two orders differ are where a count is not a stand-in "
-          "for judgement.\n")
-    A("")
+    A(f"The assist could not separate the models at all on "
+      f"{plural(len(tied), 'case')} ({', '.join(tied)}) because every answer in "
+      "that case scored the same count. On the remaining cases it ordered "
+      f"**{agree_total} of {pair_total}** model pairs the same way as the human"
+      + (f", and ordered {plural(len(disagreed), 'case')} differently "
+         f"({', '.join(disagreed)})" if disagreed else "") + ".\n")
+    A("Two things to read out of that: a count is not a stand-in for judgement, "
+      "and an all-zero count is not evidence of good writing. All three writing "
+      "answers scored zero on the AI-tell lists, so that assist carries no "
+      "ranking information at all for this sample.\n")
 
-    # --- limitations
     A("## Limitations\n")
     A(f"- Sample size per dimension: writing {SAMPLE_SIZES['writing']} briefs, "
       f"planning {SAMPLE_SIZES['planning']} briefs, reasoning {SAMPLE_SIZES['reasoning']} "
@@ -378,8 +490,8 @@ def build_report(bundle, packet, key, scores, packet_path, key_path):
     A("- The objective assists are regex counts. They cannot tell a legitimate use "
       "of a word from a tell, and a plan can be complete in structure and still "
       "wrong in substance.")
-    A("- Answers were normalised for whitespace and had model-naming sentences "
-      "removed. The redactions are in the key.")
+    A("- Answers were normalised for whitespace and had model names replaced. The "
+      "redactions are in the key.")
     A("")
     A("## Reproduce\n")
     A("```")
@@ -451,7 +563,18 @@ def selftest():
        abs(stats["writing"]["v4flash-vision"]["case_means"]["W1"] - 5.0) < 1e-9)
     ok("case mean across positions is 3.0",
        abs(statistics.mean(fixed["W1"][crit_of["writing"][0]][p] for p in POSITIONS) - 3.0) < 1e-9)
-    ok("fmt_med_spread shows the range", fmt_med_spread([5, 3, 1]) == "3.00 (1–5)")
+    ok("fmt_med_spread shows the range", fmt_med_spread([5, 3, 1]) == "3 (1–5)",
+       fmt_med_spread([5, 3, 1]))
+    ok("fmt_med_spread trims long floats",
+       fmt_med_spread([3.3333333, 3.6666667]) == "3.5 (3.33–3.67)",
+       fmt_med_spread([3.3333333, 3.6666667]))
+
+    # ordering display
+    ok("order_string marks ties",
+       order_string({"a": 5.0, "b": 4.0, "c": 4.0}) == "a 5.00 > b 4.00 = c 4.00",
+       order_string({"a": 5.0, "b": 4.0, "c": 4.0}))
+    ok("plural handles one and many", plural(1, "case") == "1 case"
+       and plural(2, "case") == "2 cases")
 
     # concordance
     ok("pairwise_concordance detects agreement",
@@ -466,14 +589,32 @@ def selftest():
         open(pp, "w", encoding="utf-8").write(good)
         json.dump({"positions": key["positions"], "redactions": [],
                    "scores_confirmed_at": "test"}, open(kp, "w", encoding="utf-8"))
-        report = build_report(bundle, good, json.load(open(kp)), scores, pp, kp)
-        for heading in ("## Read this first", "## Method", "## Limitations",
+        with open(os.path.join(td, "raw_subjective.jsonl"), "w", encoding="utf-8") as f:
+            for r in ({"dimension": "subjective", "verdict": "ok", "attempt": 1,
+                       "model_profile": PROFILES[0], "case_id": "I2",
+                       "latency_s": 612.311, "reasoning_chars": 24386},
+                      {"dimension": "subjective", "verdict": "truncated", "attempt": 2,
+                       "model_profile": PROFILES[0], "case_id": "I2",
+                       "latency_s": 2591.231, "reasoning_chars": 95042}):
+                f.write(json.dumps(r) + "\n")
+        key_json = {"positions": key["positions"], "redactions": [],
+                    "scores_confirmed_at": "test"}
+        key_json["positions"]["I2"]["A"]["finish_reason"] = "length"
+        key_json["positions"]["I2"]["A"]["profile"] = PROFILES[0]
+        json.dump(key_json, open(kp, "w", encoding="utf-8"))
+        report = build_report(bundle, good, json.load(open(kp)), scores, pp, kp,
+                              results_dir=td)
+        for heading in ("## Read this first", "## Method", "## Limitations", "## Summary",
                         "Dimension 1", "Dimension 2", "Dimension 3", "Dimension 4",
                         "Where the models disagreed most", "objective assists",
                         "Mechanically checked"):
             ok(f"report has {heading!r}", heading in report)
         ok("report states the sample size", "3 writing briefs" in report)
         ok("report states one judge", "One human judged" in report)
+        ok("report has the generation outcome", "## Generation outcome" in report
+           and "No text returned" in report)
+        ok("report shows no unrounded float", not re.search(r"\d\.\d{6,}", report),
+           (re.search(r"\d\.\d{6,}", report) or [""])[0] if re.search(r"\d\.\d{6,}", report) else "")
 
     print("")
     print("ALL PASS" if not fails else f"{len(fails)} FAILED")
@@ -529,7 +670,8 @@ def main():
         with open(key_path, "w", encoding="utf-8") as f:
             json.dump(key, f, indent=2, ensure_ascii=False)
 
-    report = build_report(bundle, packet, key, scores, packet_path, key_path)
+    report = build_report(bundle, packet, key, scores, packet_path, key_path,
+                          results_dir=args.results_dir)
     if args.write_report:
         out = os.path.join(args.results_dir, "subjective.md")
         with open(out, "w", encoding="utf-8") as f:
