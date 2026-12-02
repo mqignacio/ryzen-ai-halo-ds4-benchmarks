@@ -10,8 +10,10 @@
 # The kyuz0 language file is a different quantization of the same checkpoint and
 # is NOT part of this pull. See tasks/20261202-v41flash_and_public_repo.md.
 #
-# Every step is idempotent: hf download resumes a partial file and skips a
-# finished one, and every finished file is checked against its exact byte count.
+# Every step is idempotent. The two encoders come from `pull-model.sh` through
+# the Hub's own client, which is fine for 0.90 GiB files. The 340.60 GiB
+# language model goes through `scripts/fetch-resumable.sh`, because a failed Xet
+# download of that size costs the whole transfer.
 #
 # Total: 342.40 GiB, roughly 13 hours on a 60 Mbit/s link.
 #
@@ -36,6 +38,16 @@ if [[ -z "$HF_BIN" || ! -x "$HF_BIN" ]]; then
 fi
 
 mkdir -p "$MODELS_DIR"
+
+# Use the plain HTTP path, not the Xet chunk store.
+#
+# On 2026-12-02 the Xet path failed at about 80% of the 340.60 GiB language model
+# with "CAS Client Error: Request middleware error" against us.aws.cdn.hf.co, and
+# it deleted the partial file on the way out, so eight hours of transfer were
+# lost. The plain path keeps one resumable `<file>.incomplete` and resumes it
+# after any interruption, which is the property that matters on a long download
+# over a home link.
+export HF_HUB_DISABLE_XET="${HF_HUB_DISABLE_XET:-1}"
 
 step() {
   echo
@@ -85,7 +97,16 @@ fetch_direct kyuz0/deepseek-v4.1-flash-gguf \
   DeepSeek-V4.1-Flash-1017-vision-BF16.gguf 970555552
 
 step "DeepSeek V4.1 Flash 1017 IQ2_XXS/Q2_K language model, antirez (340.60 GiB)"
-bash scripts/pull-model.sh ds41f-q2
+# Not `pull-model.sh`: on 2026-12-02 the Xet path failed at about 80% of this
+# file and deleted the partial, and the plain `hf` path refuses a file this
+# large. See scripts/fetch-resumable.sh for the reason and the mechanism.
+# The SHA-256 is the Hub's own LFS object id for this file.
+bash scripts/fetch-resumable.sh \
+  antirez/deepseek-v4.1-flash-gguf \
+  DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf \
+  365713686528 \
+  5296e85ff64b42ecb62c8d0c0c54e1caa07e3df8e93112f2365ebbaed62ce93a \
+  8
 
 step "All V4.1 downloads finished"
 ls -l "$MODELS_DIR"/*V4.1*.gguf
