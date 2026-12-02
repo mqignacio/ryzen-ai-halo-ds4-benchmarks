@@ -48,6 +48,12 @@ table.
   DeepSeek comparison; V4.1 Flash is a fourth column.
 - **Single judge** for the subjective packet, with the limitation stated.
 - **MIT licence**.
+- **Stage 3b approved**: attempt ROCm vision for V4.1. If it fails, publish the
+  text-only four-model result and record the failure with the error text. The
+  text-only result is the deliverable either way; 3b can only add to it.
+- **Repo names decided**: local folder `proj-strix-halo-ds4-benchmarks` (the
+  human renames it), public repo `strix-halo-ds4-benchmarks`. The human creates
+  the GitHub remote when this plan says the tree is ready, not before.
 - The download and the implementation happen in the next session, not this one.
 
 ## Models under test
@@ -67,15 +73,24 @@ The download is the long pole and blocks everything. Start it before any code.
       repo plus results need the rest.
 - [ ] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf --local-dir ~/ds4`
 - [ ] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-Vision.gguf --local-dir ~/ds4`
-- [ ] Exit check: exact byte counts 365,713,686,528 and 970,555,552, GGUF magic
-      bytes present, `hf` reported no error.
-- [ ] Record the SHA-256 of both files in the runbook.
+- [ ] `hf download kyuz0/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-vision-BF16.gguf --local-dir ~/ds4`
+- [ ] Exit check: exact byte counts — 365,713,686,528 for the language model,
+      970,555,552 for each encoder — GGUF magic bytes present, `hf` reported no
+      error.
+- [ ] `sha256sum` the two encoders and compare. If they are byte-identical, the
+      `antirez` language file and the `kyuz0` vision patch share one encoder and
+      Stage 3b needs no second 340 GiB download. If they differ, stop and decide
+      before downloading anything else.
+- [ ] Record the SHA-256 of every file in the runbook.
 
-Do not switch the profile to the `kyuz0` 1017 Q2 in this stage. The existing
-`ds41f-q2` profile already names the `antirez` file and its bytes, and the
-`antirez` README documents that exact pairing. The `kyuz0` pair is only for
-Stage 3b, and only if Stage 3b is approved — it is a different quantization of
-the same checkpoint and would need a second 340 GiB download.
+Start with the `antirez` pair. Do not switch the main profile to the `kyuz0`
+1017 Q2 in this stage: it is a different quantization of the same checkpoint
+and the `antirez` README documents the pairing the profile already names.
+
+The `kyuz0` encoder is downloaded only because it is 0.90 GiB and its SHA-256
+tells us whether Stage 3b can reuse the language file we already have. If the
+encoders differ, Stage 3b needs the `kyuz0` 1017 Q2 (a second 340.60 GiB) or it
+stays blocked — that decision is made with the hashes in hand, not before.
 
 ## Stage 1 — runtime validation, with a hard gate
 
@@ -148,19 +163,31 @@ One results directory for the whole four-model run. Do not overwrite
 - [ ] `python3 bench/unblind_subjective.py --check-only` → 188/188, then
       `--confirm-scores-complete --write-report`.
 
-## Stage 3b — optional, needs a decision first
+## Stage 3b — ROCm vision for V4.1, approved
 
-Only if the human wants ROCm vision for V4.1 badly enough to leave the prebuilt
-image. This does not touch the main benchmark table.
+Run this after Stage 3 has produced the text-only result, so a failure costs
+nothing. The main table is never blocked by this stage.
 
 - [ ] Clone `kyuz0/ds4` at `f46631e`, apply the three overlays in the order the
       model card lists, then `compatibility/vision-checkpoint-1017.patch`.
-- [ ] Build for ROCm inside the toolbox, run one vision case, record pass/fail.
-- [ ] If it works, publish it as its own short note with the exact commit and
-      patch, and say that it is a source build, not the shipped image.
+- [ ] Build for ROCm inside the toolbox. Record the build command and the
+      resulting binary path.
+- [ ] Run one vision case from `bench/cases/vision/` against the 1017 language
+      model with `--vision` pointing at the matching encoder.
+- [ ] Pass: record the case, the answer, and the exact commits and patch used.
+- [ ] Fail: record the exact error, the attempt, and stop. Do not try a third
+      patch.
 
-Cost: a source build plus a second 340 GiB download if the `kyuz0` language file
-is required. Do not start it without an explicit yes.
+Fallback, already decided: if it fails, the published result is the text-only
+four-model benchmark with V4.1's vision cell `n/a`, plus a short note in the
+report that the patched-build attempt was made and what it returned. The failure
+is a finding, not a gap.
+
+Two things this stage must not do:
+
+- Do not put patched-build vision numbers into the main comparison table. The
+  other three models run the shipped image; mixing runtimes is a confound.
+- Do not claim ROCm vision works for V4.1 until a vision request actually passes.
 
 ## Stage 4 — public repo
 
@@ -181,9 +208,16 @@ is required. Do not start it without an explicit yes.
       `bench/run_objective.py`, which is fine; a key value is not.
 - [ ] Note in the README that `pi/models.ds4.json` contains the placeholder key
       `dsv4-local`, which is a local dummy, not a credential.
-- [ ] Check the repo name: the folder still says `proj-deepseek-v4-flash-ds4`
-      while the content now covers four models. Suggest `strix-halo-ds4-benchmarks`.
+- [ ] Check the repo name: the folder becomes `proj-strix-halo-ds4-benchmarks`
+      (the human renames it) and the public repo is
+      `strix-halo-ds4-benchmarks`. Re-run the selftests after the rename — the
+      key files hold an absolute `results_dir` path that goes stale.
 - [ ] Tag `v1.0.0` so published numbers map to a commit.
+- [ ] **Then** tell the human to create the empty GitHub repo
+      `strix-halo-ds4-benchmarks`. Do not ask earlier: an empty remote invites a
+      push of a tree that still has absolute paths in it.
+- [ ] Add the remote, push the branch and the tag, and confirm the pushed tree
+      matches `git rev-parse HEAD`.
 - [ ] Do not publish weights (already gitignored) or any HF token.
 
 ## Exit criteria
@@ -200,6 +234,8 @@ is required. Do not start it without an explicit yes.
       quantizations, and that resident and streaming numbers are not comparable
 - [ ] MIT `LICENSE` with a real copyright holder, top-level `README.md`
 - [ ] No absolute user paths; secret scan of full history clean; `v1.0.0` tagged
+- [ ] Stage 3b outcome recorded either way: a passing vision case with its
+      commits and patch, or the exact error and the text-only fallback
 
 ## Time budget
 
@@ -211,7 +247,7 @@ is required. Do not start it without an explicit yes.
 | 3 objective | 20-30 h | none |
 | 3 subjective | 4-6 h | 1.5-2 h of scoring |
 | 4 publish | minutes | ~1 session |
-| 3b (optional) | 4-8 h build + 14 h download | decision only |
+| 3b | 4-8 h build, no download if the encoder hashes match | decision only |
 
 ## What not to do
 

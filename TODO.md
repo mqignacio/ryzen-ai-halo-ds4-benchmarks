@@ -353,21 +353,30 @@ case. Not a leaderboard.
 - KV cache disk offload (script supports it via `KV_CACHE=1`, off by default).
 - HuggingFace chat-ui web front end.
 
-## Stages 19-21 — V4.1 Flash, four-model re-run, public repo (planned)
+## Stages 19-22 — V4.1 Flash, four-model re-run, public repo (planned)
 Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.
 
 ### Stage 19 — DeepSeek V4.1 Flash on the box — `[not_started]`
-Download 340.60 GiB + the 0.90 GiB encoder, then a hard validation gate: decode
-tok/s and first-answer latency at 4k and 32k. If it is not usable interactively,
-the finding is the deliverable and Stage 20 is skipped.
+Download the 340.60 GiB 1017 model and both 0.90 GiB encoders (the second one
+only to compare hashes), then a hard validation gate: decode tok/s and
+first-answer latency at 4k and 32k. If it is not usable interactively, the
+finding is the deliverable and Stage 20 is skipped.
 Vision: the 1017 encoder exists, but upstream ds4 documents V4.1 vision as
-Metal-only; a patched `kyuz0/ds4` build claims ROCm vision. That is a separate,
-optional experiment, not part of the main table.
+Metal-only and `STRIX_HALO.md` says it is unsupported on ROCm. Stage 21 tests a
+patched build; it never enters the main table.
 
 ### Stage 20 — four-model re-run — `[not_started]`
 Both benchmarks, one results directory, V4.1 vision cell `n/a` with a reason.
 Subjective packet grows to four positions and 188 score cells.
 
-### Stage 21 — public repo — `[not_started]`
-MIT licence, top-level README, absolute-path scrub, full-history secret scan,
-`v1.0.0` tag. Single judge, stated as a limitation.
+### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
+Approved. Build `kyuz0/ds4` at `f46631e` with the three overlays and
+`vision-checkpoint-1017.patch`, then run one vision case. Fallback is already
+decided: if it fails, publish the text-only result and record the error. A
+second 340 GiB download only happens if the encoder hashes differ.
+
+### Stage 22 — public repo — `[not_started]`
+Local folder becomes `proj-strix-halo-ds4-benchmarks`, public repo
+`strix-halo-ds4-benchmarks`. MIT licence, top-level README, absolute-path scrub,
+full-history secret scan, `v1.0.0` tag, then the human creates the empty GitHub
+remote and the push happens after that. Single judge, stated as a limitation.
