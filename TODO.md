@@ -304,11 +304,42 @@ architectural window, at the cost of long thinking and two reasoning runaways on
 the coding tasks. No model is good for a task that is long and interactive at
 once.
 
-### Stage 18 — subjective benchmark — `[in_progress]`
-`tasks/20261129-benchmark_subjective.md`. Human-judged through a blind packet.
-Harness built (`bench/run_subjective.py`, `bench/unblind_subjective.py`, 11 cases
-in `bench/cases/subjective/cases.json`); both self-tests pass. Answer generation
-running.
+### Stage 18 — subjective benchmark — `[completed]`
+`tasks/20261129-benchmark_subjective.md`. Blind packet, 11 cases, one judge.
+Report: `bench/results/20261201/subjective.md`.
+
+| | V4 Flash Vision | GLM 5.3 Flash | Qwen3.8 Flash Next |
+|---|---|---|---|
+| Writing (median case mean, 3 briefs) | 3.8 | 4.6 | 5.0 |
+| Planning (2 briefs) | 3.5 | 4.17 | 4.0 |
+| Reasoning (2 human-scored of 4) | 5.0 | 4.6 | 4.4 |
+| Innovation (2 problems) | 2.6 | 4.2 | 4.8 |
+| Checkable answers correct | 2/2 | 2/2 | 2/2 |
+| Cases with no answer at all | 1 (I2) | 0 | 0 |
+
+What the numbers say: Qwen scored highest on writing and innovation, GLM on
+planning, V4 Flash Vision on the two human-scored reasoning problems. All three
+answered both checkable problems correctly, so those two cases separate nothing.
+The one hard failure of the whole benchmark is V4 Flash Vision on I2: it spent
+53 minutes and 119,428 reasoning characters over two attempts and returned no
+text, so that case is scored 1 and it sets the bottom of its innovation range.
+
+The objective assists mostly did not agree with the judge. All three writing
+answers scored zero on the AI-tell lists, so that count carried no ranking
+information at all. The structure counts tied on 4 of 7 assisted cases and
+ordered 4 of 6 model pairs the same way as the human. A count is not a score.
+
+Caveats, stated in the report: 3 writing / 2 planning / 4 reasoning / 2
+innovation cases, one judge, one machine, low-bit quantizations, one answer per
+case. Not a leaderboard.
+- [x] `bench/cases/subjective/cases.json`, `bench/run_subjective.py`,
+      `bench/unblind_subjective.py`; both self-tests pass
+- [x] generation: 39 rows, 6 re-runs after `finish_reason: length`, 1 no-answer
+- [x] packet has no model identity (grep check), every model in every position
+      ≥3 times, 6/6 exit checks pass
+- [x] 141/141 score cells filled before un-blinding; `scores_confirmed_at`
+      recorded in the key
+- [x] every report number recomputed independently from the packet and key
 
 ## Out of scope
 

@@ -1,0 +1,380 @@
+{
+  "generated": "2026-12-01T23:54:32+0800",
+  "results_dir": "/home/mqi/proj-deepseek-v4-flash-ds4/bench/results/20261201",
+  "warning": "NOT BLIND. Do not open this file before the human has finished scoring.",
+  "shuffle_seed": 20261201,
+  "sampling": {
+    "temperature": 0,
+    "seed": 20261201,
+    "thinking": "on",
+    "max_tokens_per_case": {
+      "W1": 4096,
+      "W2": 4096,
+      "W3": 4096,
+      "P1": 8192,
+      "P2": 8192,
+      "R1": 16384,
+      "R2": 16384,
+      "R3": 16384,
+      "R4": 16384,
+      "I1": 8192,
+      "I2": 8192
+    }
+  },
+  "position_counts": {
+    "v4flash-vision": [
+      5,
+      3,
+      3
+    ],
+    "glm53-q2": [
+      3,
+      5,
+      3
+    ],
+    "qwen38-q2": [
+      3,
+      3,
+      5
+    ]
+  },
+  "positions": {
+    "W1": {
+      "A": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 32.644,
+        "chars": 1134
+      },
+      "B": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 55.835,
+        "chars": 942
+      },
+      "C": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 28.923,
+        "chars": 1463
+      }
+    },
+    "W2": {
+      "A": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 155.596,
+        "chars": 1652
+      },
+      "B": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 62.932,
+        "chars": 1568
+      },
+      "C": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 53.518,
+        "chars": 2617
+      }
+    },
+    "W3": {
+      "A": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 341.44,
+        "chars": 1116
+      },
+      "B": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 81.916,
+        "chars": 1102
+      },
+      "C": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 28.908,
+        "chars": 1258
+      }
+    },
+    "P1": {
+      "A": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 183.929,
+        "chars": 3045
+      },
+      "B": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 187.299,
+        "chars": 4386
+      },
+      "C": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 32768,
+        "latency_s": 371.171,
+        "chars": 4354
+      }
+    },
+    "P2": {
+      "A": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 32768,
+        "latency_s": 1298.124,
+        "chars": 4671
+      },
+      "B": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 446.035,
+        "chars": 3103
+      },
+      "C": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 32768,
+        "latency_s": 443.154,
+        "chars": 2276
+      }
+    },
+    "R1": {
+      "A": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 29.682,
+        "chars": 615
+      },
+      "B": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 56.508,
+        "chars": 663
+      },
+      "C": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 18.037,
+        "chars": 702
+      }
+    },
+    "R2": {
+      "A": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 27.529,
+        "chars": 679
+      },
+      "B": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 31.14,
+        "chars": 436
+      },
+      "C": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 56.929,
+        "chars": 434
+      }
+    },
+    "R3": {
+      "A": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 89.164,
+        "chars": 4322
+      },
+      "B": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 136.943,
+        "chars": 3912
+      },
+      "C": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 169.989,
+        "chars": 3133
+      }
+    },
+    "R4": {
+      "A": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 98.753,
+        "chars": 2664
+      },
+      "B": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 91.263,
+        "chars": 3994
+      },
+      "C": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 168.991,
+        "chars": 2313
+      }
+    },
+    "I1": {
+      "A": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 32768,
+        "latency_s": 387.532,
+        "chars": 2167
+      },
+      "B": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 486.502,
+        "chars": 3305
+      },
+      "C": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 341.083,
+        "chars": 2465
+      }
+    },
+    "I2": {
+      "A": {
+        "profile": "v4flash-vision",
+        "model_id": "deepseek-v4-flash",
+        "attempt": 2,
+        "finish_reason": "length",
+        "max_tokens": 32768,
+        "latency_s": 2591.231,
+        "chars": 131
+      },
+      "B": {
+        "profile": "glm53-q2",
+        "model_id": "glm-5.3-flash",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 69.363,
+        "chars": 3552
+      },
+      "C": {
+        "profile": "qwen38-q2",
+        "model_id": "qwen3.8-flash-next",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 143.64,
+        "chars": 2773
+      }
+    }
+  },
+  "redactions": [
+    {
+      "case": "I1",
+      "position": "B",
+      "kind": "term",
+      "before": "ps.  **Why it isn't an existing product renamed.** Mixtral, DeepSeek, and Qwen-MoE are MoEs *from birth* — routing learned durin",
+      "replacement": "[a local model]"
+    },
+    {
+      "case": "I1",
+      "position": "B",
+      "kind": "term",
+      "before": "n existing product renamed.** Mixtral, [a local model], and Qwen-MoE are MoEs *from birth* — routing learned during pretraining ",
+      "replacement": "[a local model]"
+    }
+  ],
+  "packet_sha256_at_generation": "26782b7a429ff8992a59a50b44154ca859c3037ed8595c062c90936e42da5899",
+  "scores_confirmed_at": "2026-12-02T09:54:05+0800"
+}

@@ -1,0 +1,93 @@
+=== v4flash-vision ===
+  loading profile, 11 case(s) to run
+  model id deepseek-v4-flash, ctx 126000, load 16.41s, planned 83.69 GiB
+  W1 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1139 reasoning_chars=461 latency=32.644s
+  W2 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1658 reasoning_chars=6726 latency=155.596s
+  W3 attempt 1, max_tokens 4096
+    finish=length verdict=truncated chars=0 reasoning_chars=12831 latency=299.447s
+  W3 attempt 2, max_tokens 16384
+    finish=stop verdict=ok chars=1116 reasoning_chars=13838 latency=341.44s
+  P1 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=3051 reasoning_chars=5663 latency=183.929s
+  P2 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=3108 reasoning_chars=16922 latency=446.035s
+  R1 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=669 reasoning_chars=1470 latency=56.508s
+  R2 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=435 reasoning_chars=1728 latency=56.929s
+  R3 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=3916 reasoning_chars=4743 latency=136.943s
+  R4 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=2317 reasoning_chars=8041 latency=168.991s
+  I1 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=2479 reasoning_chars=14898 latency=341.083s
+  I2 attempt 1, max_tokens 8192
+    finish=length verdict=truncated chars=0 reasoning_chars=24386 latency=612.311s
+  I2 attempt 2, max_tokens 32768
+    finish=length verdict=truncated chars=0 reasoning_chars=95042 latency=2591.231s
+    WARNING: I2 has no clean answer for v4flash-vision
+=== glm53-q2 ===
+  loading profile, 11 case(s) to run
+  model id glm-5.3-flash, ctx 32768, load 16.39s, planned 93.21 GiB
+  W1 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1468 reasoning_chars=149 latency=28.923s
+  W2 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=2623 reasoning_chars=128 latency=53.518s
+  W3 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1261 reasoning_chars=166 latency=28.908s
+  P1 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=4397 reasoning_chars=4292 latency=187.299s
+  P2 attempt 1, max_tokens 8192
+    finish=length verdict=truncated chars=0 reasoning_chars=27605 latency=741.404s
+  P2 attempt 2, max_tokens 32768
+    finish=stop verdict=ok chars=4681 reasoning_chars=41794 latency=1298.124s
+  R1 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=622 reasoning_chars=346 latency=29.682s
+  R2 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=437 reasoning_chars=393 latency=31.14s
+  R3 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=4328 reasoning_chars=848 latency=89.164s
+  R4 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=4000 reasoning_chars=1171 latency=91.263s
+  I1 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=3296 reasoning_chars=17696 latency=486.502s
+  I2 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=3558 reasoning_chars=365 latency=69.363s
+=== qwen38-q2 ===
+  loading profile, 11 case(s) to run
+  model id qwen3.8-flash-next, ctx 32768, load 8.3s, planned 44.02 GiB
+  W1 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=947 reasoning_chars=5146 latency=55.835s
+  W2 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1576 reasoning_chars=5761 latency=62.932s
+  W3 attempt 1, max_tokens 4096
+    finish=stop verdict=ok chars=1102 reasoning_chars=7097 latency=81.916s
+  P1 attempt 1, max_tokens 8192
+    finish=length verdict=truncated chars=0 reasoning_chars=25391 latency=258.542s
+  P1 attempt 2, max_tokens 32768
+    finish=stop verdict=ok chars=4361 reasoning_chars=36721 latency=371.171s
+  P2 attempt 1, max_tokens 8192
+    finish=length verdict=truncated chars=0 reasoning_chars=25557 latency=270.997s
+  P2 attempt 2, max_tokens 32768
+    finish=stop verdict=ok chars=2285 reasoning_chars=41216 latency=443.154s
+  R1 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=704 reasoning_chars=863 latency=18.037s
+  R2 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=681 reasoning_chars=1311 latency=27.529s
+  R3 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=3140 reasoning_chars=15414 latency=169.989s
+  R4 attempt 1, max_tokens 16384
+    finish=stop verdict=ok chars=2678 reasoning_chars=9753 latency=98.753s
+  I1 attempt 1, max_tokens 8192
+    finish=length verdict=truncated chars=0 reasoning_chars=28999 latency=278.041s
+  I1 attempt 2, max_tokens 32768
+    finish=stop verdict=ok chars=2172 reasoning_chars=40966 latency=387.532s
+  I2 attempt 1, max_tokens 8192
+    finish=stop verdict=ok chars=2778 reasoning_chars=12037 latency=143.64s
+packet: bench/results/20261201/subjective_packet.md
+key:    bench/results/20261201/subjective_key.json
+shuffle seed used: 20261201
+position counts (model -> A,B,C): {"v4flash-vision": [5, 3, 3], "glm53-q2": [3, 5, 3], "qwen38-q2": [3, 3, 5]}
+redactions: 2
