@@ -117,25 +117,29 @@ while :; do
     want=$(( end - base + 1 ))
 
     (
-      for attempt in 1 2 3; do
+      # Each pass gives a part up to 20 attempts, so a stalled link costs the
+      # pass, not the part.
+      for attempt in $(seq 1 20); do
         got=0
         [[ -f "$part" ]] && got=$(stat -c %s "$part")
         [[ "$got" -ge "$want" ]] && exit 0
 
         from=$(( base + got ))
-        # Append the response straight into the part file, so a dropped link
-        # keeps every byte it received. A non-206 answer would write the whole
-        # file into the part, so the range support is proved once per pass
-        # before any part runs, and the part size is checked after every attempt.
+        need=$(( want - got ))
+        cur="$part.cur"
+        # Fetch into a scratch file, then append at most the bytes this part still
+        # needs. Appending curl's output directly let a repeated range land in the
+        # part twice and corrupt it: on 2026-12-03 four parts grew past their
+        # range, were truncated, and the assembled file had the right size and the
+        # wrong SHA-256. The cap makes a duplicate harmless. The cost is that a
+        # kill loses the current attempt's scratch file, which is at most
+        # ATTEMPT_MAX_S of transfer.
+        rm -f "$cur"
         curl -sS -L --fail --max-time "$ATTEMPT_MAX_S" \
-             --retry 2 --retry-delay 5 --retry-all-errors \
-             -r "$from-$end" "$URL" >> "$part" 2>/dev/null || true
-
-        now=$(stat -c %s "$part" 2>/dev/null || echo 0)
-        if [[ "$now" -gt "$want" ]]; then
-          truncate -s "$want" "$part"
-          log "part $i overshot its range and was cut back to $want bytes"
-          exit 1
+             -r "$from-$end" -o "$cur" "$URL" 2>/dev/null || true
+        if [[ -f "$cur" ]]; then
+          head -c "$need" "$cur" >> "$part"
+          rm -f "$cur"
         fi
       done
       exit 0

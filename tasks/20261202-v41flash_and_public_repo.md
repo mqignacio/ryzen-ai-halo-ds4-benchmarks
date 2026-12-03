@@ -101,12 +101,24 @@ method."
 
 The signed CDN URL does serve HTTP byte ranges (`206` with
 `content-range: bytes a-b/365713686528`), so the retry uses
-`scripts/fetch-resumable.sh`: 8 contiguous parts, each response appended
-straight into its part file, a fresh signed URL every pass, then a byte-count and
-SHA-256 check against the Hub's LFS object id. Restarted 22:28 PST, log at
-`logs/pull-v41-model-20261202.log`, process group in
-`~/ds4/.parts/<file>/pgid`. The mechanism was proved first on the 0.90 GiB
-encoder: killed at 27.85%, resumed from disk, finished, hash matched.
+`scripts/fetch-resumable.sh`: 8 contiguous parts, a fresh signed URL every pass,
+then a byte-count and SHA-256 check against the Hub's LFS object id. Restarted
+22:28 PST, log at `logs/pull-v41-model-20261202.log`.
+
+**The first range run produced the right size and the wrong SHA-256.** At 09:53
+on 2026-12-03 the eight parts assembled to exactly 365,713,686,528 bytes and
+hashed to `5420ed66…`, not `5296e85f…`. Cause: the script appended curl's output
+directly into the part file, and `curl --retry` re-sent the same range, so four
+parts (1, 3, 4, 7) received a section twice, grew past their range, and were
+truncated to the right size with wrong bytes inside. Fix: each attempt now writes
+to a scratch file and appends at most the bytes the part still needs, so a
+duplicate range cannot corrupt anything. The four suspect parts were deleted and
+re-fetched; the other four were left in place because no overshoot was logged for
+them. Repair started 10:01 on 2026-12-03, log at
+`logs/pull-v41-repair-20261203.log`.
+
+The mechanism was proved first on the 0.90 GiB encoder: killed at 27.85%,
+resumed from disk, finished, hash matched.
 
 - [x] Confirm free disk ≥ 400 GiB (`df -h ~`). 1.3 TiB available, 611 G used of
       1.9 T on `/`, so the requirement passes with room for the repo and results.
