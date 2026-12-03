@@ -147,6 +147,39 @@ while :; do
     pids+=($!)
   done
   for pid in "${pids[@]}"; do wait "$pid" || true; done
+
+  # Check several windows of every part that just reached its full size, against
+  # the CDN. A tail check alone is not enough: on 2026-12-03 a duplicated chunk
+  # landed in the middle of a part and every byte after it still lined up, so the
+  # tail matched while the part was wrong. Eight windows per part cost 4 MiB per
+  # pass. A part that fails is deleted and fetched again, which costs one part
+  # rather than the whole file.
+  PROBE_CH=65536
+  PROBE_N=8
+  for ((i = 0; i < PARTS; i++)); do
+    base=$(( i * PER ))
+    end=$(( i == PARTS - 1 ? BYTES - 1 : base + PER - 1 ))
+    part=$(printf '%s/part%02d' "$WORK_DIR" "$i")
+    want=$(( end - base + 1 ))
+    [[ -f "$part" ]] || continue
+    [[ "$(stat -c %s "$part")" -eq "$want" ]] || continue
+
+    part_bad=0
+    for ((k = 1; k <= PROBE_N; k++)); do
+      off=$(( base + want * k / PROBE_N - PROBE_CH ))
+      [[ "$off" -lt "$base" ]] && off=$base
+      last=$(( off + PROBE_CH - 1 ))
+      curl -sS -L --fail --max-time 120 -r "$off-$last" -o "$part.probe" "$URL" 2>/dev/null || continue
+      if ! cmp -s <(dd if="$part" bs=1 skip=$(( off - base )) count=$PROBE_CH 2>/dev/null) "$part.probe"; then
+        part_bad=1
+      fi
+    done
+    rm -f "$part.probe"
+    if [[ "$part_bad" == "1" ]]; then
+      log "part $i does not match the CDN; deleting it and fetching it again"
+      rm -f "$part"
+    fi
+  done
 done
 
 log "all parts complete: $(have_bytes) bytes"
