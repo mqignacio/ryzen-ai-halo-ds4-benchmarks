@@ -175,9 +175,9 @@ from `amd-smi`. Both CSVs are in `logs/`.
 
 | Measure | 4k | 32k |
 |---|---|---|
-| Load to listening | ~4 s | ~4 s |
+| Load to listening | ~4 s (4.25 s measured by the harness) | ~4 s |
 | Planned memory | 89.52 GiB | 90.89 GiB |
-| USED_GTT after load | 92,623 MB of 112,640 | 94,029 MB |
+| USED_GTT during the run | 92,623 MB of 112,640 | 94,029 MB |
 | Decode, thinking off | 8.06 tok/s | 8.56 tok/s |
 | First answer, thinking off (21-token prompt) | 6.65 s | 5.60 s |
 | Decode, thinking on (`bench-ds4.sh`) | 9.5 tok/s | 9.3 tok/s |
