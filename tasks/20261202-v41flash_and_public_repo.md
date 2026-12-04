@@ -287,6 +287,11 @@ One results directory for the whole four-model run. Do not overwrite
 - [ ] `python3 bench/run_objective.py --results-dir bench/results/<newdate>`
       Budget 20-30 h. The three-model run took 16.4 h; the streamed model is
       unknown until Stage 1.
+      **Started 2026-12-05 00:33 (host clock, UTC+8 printed as PST)** as systemd
+      user unit `obj-20261205`, results in `bench/results/20261205`, log at
+      `logs/objective-20261205.log`. Order is the three resident models, then
+      `ds41f-q2`. Stop with `systemctl --user stop obj-20261205`; it resumes,
+      because a `(profile, dimension)` pair that already has rows is skipped.
 - [ ] `python3 bench/run_subjective.py --results-dir bench/results/<newdate>`
       44 generations, roughly 4-6 h.
 - [ ] `python3 bench/run_objective.py --verify` equivalent / `report_objective.py`

@@ -396,7 +396,9 @@ Subjective packet grows to four positions and 188 score cells.
       33 checks pass, two of them negative
 - [x] Both existing selftests pass: `run_subjective.py --selftest`,
       `unblind_subjective.py --selftest`
-- [ ] Objective run in `bench/results/<newdate>` (waits on the Stage 19 gate)
+- [x] Objective run started 2026-12-05 00:33 in `bench/results/20261205`, systemd
+      unit `obj-20261205`, log `logs/objective-20261205.log`. Resumable
+- [ ] Objective report: `report_objective.py` plus `check_report.py` on that dir
 - [ ] Subjective run: 44 answers, then the human scores 188 cells
 
 ### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
