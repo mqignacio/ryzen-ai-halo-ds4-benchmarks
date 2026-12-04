@@ -127,14 +127,18 @@ resumed from disk, finished, hash matched.
       `scripts/fetch-resumable.sh` and 8 parts
 - [x] `hf download antirez/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-Vision.gguf --local-dir ~/ds4`
 - [x] `hf download kyuz0/deepseek-v4.1-flash-gguf DeepSeek-V4.1-Flash-1017-vision-BF16.gguf --local-dir ~/ds4`
-- [ ] Exit check: exact byte counts — 365,713,686,528 for the language model,
-      970,555,552 for each encoder — GGUF magic bytes present, `hf` reported no
-      error.
-- [ ] `sha256sum` the two encoders and compare. If they are byte-identical, the
-      `antirez` language file and the `kyuz0` vision patch share one encoder and
-      Stage 3b needs no second 340 GiB download. If they differ, stop and decide
-      before downloading anything else.
-- [ ] Record the SHA-256 of every file in the runbook.
+- [x] Exit check: exact byte counts — 365,713,686,528 for the language model,
+      970,555,552 for each encoder — GGUF magic bytes present. All three hashes
+      equal the Hub's own LFS object ids, so this is the published file, not
+      merely a file of the right size.
+- [x] `sha256sum` the two encoders and compare. **They differ**: the antirez
+      encoder is `cc283f03…` and the kyuz0 encoder is `861f1097…`. So Stage 3b
+      cannot assume the antirez language file pairs with the kyuz0 patch. Note
+      that the kyuz0 repo also publishes `DeepSeek-V4.1-Flash-Vision.gguf` and
+      that file *is* byte-identical to the antirez encoder; the
+      `-1017-vision-BF16` file is the one that differs. The decision stays with
+      the human and stays out of this session.
+- [x] Record the SHA-256 of every file in the runbook.
 
 Start with the `antirez` pair. Do not switch the main profile to the `kyuz0`
 1017 Q2 in this stage: it is a different quantization of the same checkpoint

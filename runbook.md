@@ -51,8 +51,42 @@ scripts/pull-v41-set.sh
 ```
 
 It fetches the two 0.90 GiB encoders first, then the 340.60 GiB language model,
-and checks every finished file against its exact byte count. Check progress with
-`scripts/download-status.sh ds41f-q2`.
+and checks every finished file against its exact byte count.
+
+#### Verified files, 2026-12-04
+
+Each SHA-256 below equals the Hub's own LFS object id for that file, so the copy
+on disk is the file the Hub publishes, not merely a file of the right size.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf` | 365,713,686,528 | `5296e85ff64b42ecb62c8d0c0c54e1caa07e3df8e93112f2365ebbaed62ce93a` |
+| `DeepSeek-V4.1-Flash-Vision.gguf` (antirez encoder) | 970,555,552 | `cc283f032b3e8b8d78aeb5fccaa14e97b859b0c53aae3cd6bffa690ddf0e9e15` |
+| `DeepSeek-V4.1-Flash-1017-vision-BF16.gguf` (kyuz0 encoder) | 970,555,552 | `861f1097e8686111fa23dc4a6bf139fd0c4cc114db2f1b4090a267f7683c0dbf` |
+
+All three carry the `GGUF` magic bytes.
+
+The two encoders are the same size and different files, so they are not
+interchangeable. The kyuz0 repo also publishes a `DeepSeek-V4.1-Flash-Vision.gguf`
+and that one is byte-identical to the antirez encoder (`cc283f03…`); the
+`-1017-vision-BF16` file is the one that differs.
+
+#### A 340 GiB download needs the resumable path
+
+`hf download` failed twice on this file and `scripts/fetch-resumable.sh` fixed
+both failures:
+
+- The Xet path stopped at about 80% with `CAS Client Error: Request middleware
+error` and deleted the partial file.
+- The plain `hf` path refuses the file: "The file is too large to be downloaded
+using the regular download method."
+
+`scripts/fetch-resumable.sh` fetches the file in eight byte ranges, caps every
+append so a repeated range cannot land twice, checks eight spread windows of each
+finished part against the CDN, then verifies the byte count and the SHA-256.
+`scripts/probe-ranges.py` locates damage in a local copy in about two minutes,
+which is what turned a wrong hash into "parts 0, 2, 5 and 6" instead of another
+ten hours of transfer.
 
 ### Check whether a download is done
 
