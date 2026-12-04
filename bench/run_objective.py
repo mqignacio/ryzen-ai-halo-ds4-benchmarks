@@ -93,9 +93,15 @@ def profile_model_file(profile):
 
 
 def architectural_max(profile):
+    """(context limit, metadata key) read from the GGUF header.
+
+    The key matters: most files carry `<arch>.context_length`, and V4.1 carries
+    `deepseek41.max_position_embeddings` instead. Both are recorded so the report
+    can name the source.
+    """
     path = os.path.join(os.path.expanduser("~/ds4"), profile_model_file(profile))
-    _arch, ctx = gguf_meta.architectural_context(path)
-    return ctx
+    _arch, ctx, key = gguf_meta.architectural_context_with_source(path)
+    return ctx, key
 
 
 def code_blocks(text):
@@ -668,8 +674,8 @@ def main():
 
     for profile in profiles:
         log(f"=== {profile} ===")
-        arch_max = architectural_max(profile)
-        log(f"  architectural max from GGUF: {arch_max}")
+        arch_max, arch_key = architectural_max(profile)
+        log(f"  architectural max from GGUF: {arch_max} ({arch_key})")
         vision_ok = caps.has_vision(profile)
         budget_min = caps.context_budget(profile, args.context_budget_min,
                                         args.streaming_context_budget_min)
@@ -717,6 +723,7 @@ def main():
                                              "regime": caps.regime(profile),
                                              "vision": vision_ok,
                                              "architectural_max": arch_max,
+                                             "architectural_max_source": arch_key,
                                              "advertised_ctx": info.get("advertised_ctx"),
                                              "load_s": info.get("load_s"),
                                              "planned_gib": info.get("planned_gib"),

@@ -64,19 +64,34 @@ def read_metadata(path):
     return meta
 
 
-def architectural_context(path):
-    """Return (architecture, architectural_max_ctx) for a GGUF file."""
+def architectural_context_with_source(path):
+    """Return (architecture, architectural_max_ctx, metadata_key).
+
+    `<arch>.context_length` is the usual key, but not every GGUF carries it.
+    `DeepSeek-V4.1-Flash-1017` has no `deepseek41.context_length` and stores
+    `deepseek41.max_position_embeddings` instead, so that key is the fallback.
+    The key that answered is returned, so the report can say where the number
+    came from instead of implying every file carries the same key.
+    """
     meta = read_metadata(path)
     arch = meta.get("general.architecture", "")
-    value = meta.get(f"{arch}.context_length")
-    if value is None:
-        raise KeyError(f"{os.path.basename(path)}: no '{arch}.context_length' in GGUF metadata")
-    return arch, int(value)
+    for key in (f"{arch}.context_length", f"{arch}.max_position_embeddings"):
+        value = meta.get(key)
+        if value is not None:
+            return arch, int(value), key
+    raise KeyError(f"{os.path.basename(path)}: no context length in GGUF metadata "
+                   f"(tried {arch}.context_length and {arch}.max_position_embeddings)")
+
+
+def architectural_context(path):
+    """Return (architecture, architectural_max_ctx) for a GGUF file."""
+    arch, ctx, _key = architectural_context_with_source(path)
+    return arch, ctx
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    arch, ctx = architectural_context(sys.argv[1])
+    arch, ctx, key = architectural_context_with_source(sys.argv[1])
     print(json.dumps({"file": os.path.basename(sys.argv[1]), "architecture": arch,
-                      "architectural_max_ctx": ctx}, indent=2))
+                      "architectural_max_ctx": ctx, "metadata_key": key}, indent=2))

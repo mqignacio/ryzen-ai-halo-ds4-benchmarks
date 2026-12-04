@@ -42,7 +42,7 @@ Three numbers are reported side by side so the gap is visible:
 
 | Number | Where it comes from |
 |---|---|
-| Architectural max | the GGUF metadata key `<arch>.context_length`, read by `bench/gguf_meta.py` |
+| Architectural max | the GGUF metadata key `<arch>.context_length`, or `<arch>.max_position_embeddings` when the file has no `context_length`, read by `bench/gguf_meta.py`; the key used is named in the notes |
 | Advertised ctx | `GET /v1/models` -> `context_length`, which is the running `--ctx` |
 | Usable local max | measured here: the largest ctx that loads **and** returns the planted code |
 

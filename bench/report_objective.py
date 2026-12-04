@@ -89,6 +89,9 @@ def context_facts(rows):
 
         arch_max = next((r["params"].get("architectural_max") for r in ctx_rows + load_rows_
                          if r.get("params", {}).get("architectural_max")), None)
+        arch_max_source = next((r["params"].get("architectural_max_source")
+                                for r in load_rows_
+                                if r.get("params", {}).get("architectural_max_source")), None)
         advertised = next((r["params"].get("advertised_ctx") for r in load_rows_
                            if r.get("params", {}).get("advertised_ctx")), None)
 
@@ -134,6 +137,7 @@ def context_facts(rows):
         usable = [s["ctx"] for s in summary if s["all_pass"]]
         facts[profile] = {
             "arch_max": arch_max,
+            "arch_max_source": arch_max_source,
             "advertised_ctx": advertised,
             "rungs": summary,
             "usable_max": max(usable) if usable else None,
@@ -649,6 +653,10 @@ def build_notes(ctx, speed, coding, vision, profiles):
             line = (f"**{name}** is usable up to about **{usable:,} tokens** here. "
                     f"At that size the prefill takes about {fmt(rung.get('median_ttft'), 0)} s, "
                     f"so the first answer takes about {fmt(rung.get('median_ttft_content'), 0)} s.")
+            if c.get("arch_max_source") and c["arch_max_source"].endswith("max_position_embeddings"):
+                line += (f" Its architectural maximum comes from "
+                         f"`{c['arch_max_source']}`, because this file carries no "
+                         f"`context_length` key.")
             if c.get("arch_max") and usable >= c["arch_max"]:
                 line += (" That is the model's **architectural maximum**, so the ceiling "
                          "found is the model itself, not this machine.")
