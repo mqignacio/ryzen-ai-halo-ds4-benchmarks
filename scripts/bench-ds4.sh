@@ -16,7 +16,7 @@ PORT="${PORT:-8000}"
 BASE="http://127.0.0.1:${PORT}/v1"
 
 if [[ "${1:-}" == "--list" ]]; then
-  curl -sS --max-time 20 "$BASE/v1/models" | python3 -c '
+  curl -sS --max-time 20 "$BASE/models" | python3 -c '
 import json, sys
 for m in json.load(sys.stdin)["data"]:
     print(m["id"])
@@ -26,7 +26,7 @@ fi
 
 MODEL_ID="${1:-}"
 if [[ -z "$MODEL_ID" ]]; then
-  MODEL_ID=$(curl -sS --max-time 20 "$BASE/v1/models" | python3 -c '
+  MODEL_ID=$(curl -sS --max-time 20 "$BASE/models" | python3 -c '
 import json, sys
 print(json.load(sys.stdin)["data"][0]["id"])
 ')

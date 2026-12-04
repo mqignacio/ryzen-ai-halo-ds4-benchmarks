@@ -356,7 +356,7 @@ case. Not a leaderboard.
 ## Stages 19-22 — V4.1 Flash, four-model re-run, public repo (planned)
 Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.
 
-### Stage 19 — DeepSeek V4.1 Flash on the box — `[in_progress]`
+### Stage 19 — DeepSeek V4.1 Flash on the box — `[completed]`
 Download the 340.60 GiB 1017 model and both 0.90 GiB encoders (the second one
 only to compare hashes), then a hard validation gate: decode tok/s and
 first-answer latency at 4k and 32k. If it is not usable interactively, the
@@ -367,13 +367,21 @@ patched build; it never enters the main table.
 
 - [x] Free disk checked: 1.3 TiB available, the 400 GiB requirement passes
 - [x] Both encoders downloaded and verified at exactly 970,555,552 bytes each
-- [ ] 340.60 GiB language model: the first attempt (12:45 PST) failed at about
-      80% on a Hub Xet error and deleted the partial. Re-started 22:28 PST with
-      `scripts/fetch-resumable.sh` (8 resumable parts, SHA-256 checked against the
-      Hub's LFS id), log `logs/pull-v41-model-20261202.log`
-- [ ] Stage 0 exit checks: exact bytes, GGUF magic, SHA-256 of both encoders
-- [ ] Stage 1 gate: load at 4k and 32k, decode tok/s, first-answer latency, disk
-      behaviour, one vision request
+- [x] 340.60 GiB language model: two failed attempts (a Hub Xet error at about
+      80%, then a corrupted assembly from a repeated range). Verified 2026-12-04
+      11:47 with `scripts/fetch-resumable.sh`, sha256 `5296e85f…`, which is the
+      Hub's own LFS id
+- [x] Stage 0 exit checks: exact bytes, GGUF magic, and all three hashes equal to
+      the Hub's LFS ids. The two encoders differ, so they are not interchangeable
+- [x] Stage 1 gate passes: 4 s load, 8.06 tok/s decode at 4k and 8.56 at 32k
+      thinking off, first answer 6.65 s at 4k, 32k prefill 319.6 tok/s with the
+      needle returned, disk median ~500 MiB/s. `bench-ds4.sh` had a `/v1/v1`
+      bug, fixed
+- [x] Vision probe: the antirez encoder is rejected at startup
+      (`vision sidecar does not match the language checkpoint`), the kyuz0 1017
+      encoder works and six of six cases came back correct. **Open decision for
+      the human**: measure V4.1 vision in the main table, and whether Stage 21 is
+      still worth doing
 
 ### Stage 20 — four-model re-run — `[in_progress]`
 Both benchmarks, one results directory, V4.1 vision cell `n/a` with a reason.

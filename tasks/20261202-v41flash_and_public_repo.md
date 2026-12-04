@@ -153,19 +153,78 @@ stays blocked — that decision is made with the hashes in hand, not before.
 
 Nothing below this line is worth doing if V4.1 is unusable on this box.
 
-- [ ] `scripts/start-ds4.sh ds41f-q2` with `CTX=4096` (the profile default).
-- [ ] Measure with one short prompt, thinking off: first-answer latency and
+- [x] `scripts/start-ds4.sh ds41f-q2` with `CTX=4096` (the profile default).
+- [x] Measure with one short prompt, thinking off: first-answer latency and
       decode tokens/s. `scripts/bench-ds4.sh` already measures both.
-- [ ] Try `CTX=32768`. Record whether it loads, and the memory numbers from
+- [x] Try `CTX=32768`. Record whether it loads, and the memory numbers from
       `podman logs`.
-- [ ] Watch the disk while it decodes (`iostat -x 1`, or `amdgpu_top` for GTT).
+- [x] Watch the disk while it decodes (`iostat -x 1`, or `amdgpu_top` for GTT).
       The point is whether Engram reads keep up, not just the token rate.
-- [ ] Try one vision request with `VISION=1` and the encoder, and record the
+- [x] Try one vision request with `VISION=1` and the encoder, and record the
       exact error if it fails. This is the empirical test of the doc claim.
-- [ ] **Gate:** if decode is under ~2 tok/s, or the first answer at 4k takes
+- [x] **Gate:** if decode is under ~2 tok/s, or the first answer at 4k takes
       more than ~5 minutes, stop the benchmark plan. Write the finding up as
       "not usable for interactive work on this box" and skip to Stage 4. That is
       a legitimate result and a useful one for AMD.
+
+### Measured 2026-12-05, host clock 00:15 to 00:30 (UTC+8, printed as PST)
+
+Neither `iostat` nor `amdgpu_top` is installed on this box, so the disk watch is
+`scripts/watch-io.sh`, which reads sectors from `/proc/diskstats` and USED_GTT
+from `amd-smi`. Both CSVs are in `logs/`.
+
+| Measure | 4k | 32k |
+|---|---|---|
+| Load to listening | ~4 s | ~4 s |
+| Planned memory | 89.52 GiB | 90.89 GiB |
+| USED_GTT after load | 92,623 MB of 112,640 | 94,029 MB |
+| Decode, thinking off | 8.06 tok/s | 8.56 tok/s |
+| First answer, thinking off (21-token prompt) | 6.65 s | 5.60 s |
+| Decode, thinking on (`bench-ds4.sh`) | 9.5 tok/s | 9.3 tok/s |
+| First token / first answer, thinking on | 8.45 s / 75.38 s | 7.39 s / 41.81 s |
+| Prefill at ~28k tokens | — | 319.6 tok/s (27,913 tokens in 87.3 s), needle code returned |
+| Disk read during the run | median 502 MiB/s, max 8.1 GiB/s | median 564 MiB/s |
+
+**The gate passes.** Decode is 8.1 to 9.5 tok/s against a 2 tok/s floor, and the
+first answer at 4k is 6.65 s against a 5 minute ceiling. Load is about 4 s
+because only 9.37 GiB of static weights are mapped; the 71.51 GiB expert cache
+and the Engram tables stay on the disk. The disk is not the limit: it delivers a
+median of about 500 MiB/s while the GPU decodes at 9 tok/s.
+
+`scripts/bench-ds4.sh` had a bug that this stage exposed: its base URL already
+ended in `/v1`, so the model-id lookup asked for `/v1/v1/models` and got a 404.
+The 20261130 rows hid it because the harness always passes an explicit model id.
+Fixed.
+
+### The vision test contradicts the task file, and the human must decide
+
+The task file was written on the premise that V4.1 vision is Metal-only on ROCm,
+so the main table would print `n/a`. The empirical result is different:
+
+- `VISION=1` with the profile's own antirez encoder does not start. The shipped
+  image exits with `ds4: DeepSeek vision sidecar does not match the language
+  checkpoint`. So the encoder and the checkpoint are validated as a pair.
+- `VISION=1` with the kyuz0 `-1017-vision-BF16` encoder starts, maps a 0.90 GiB
+  auxiliary model, and logs `vision embedding encoded; cache=3622530 bytes`.
+- All six vision cases then returned the correct answer: `68`, `6`, `4`,
+  `KESTREL`, `3`, and a correct trend sentence. One run per case, thinking on.
+- The no-image control on `v1_bar_max` answered `0`, not `68`, so that case is
+  measuring vision and not a lucky guess.
+
+[Unverified] whether the shipped image already contains the
+`vision-checkpoint-1017.patch` that the kyuz0 README says is needed. What is
+verified is that the shipped image accepts the kyuz0 1017 encoder and returns
+correct answers on six cases.
+
+Two decisions follow, and both belong to the human:
+
+1. Should the capability map flip to `vision: True` for `ds41f-q2`, with the
+   kyuz0 encoder as its `MODEL_VISION_FILE`, so the main table measures V4.1
+   vision instead of printing `n/a`? The 2026-12-02 decision was taken from
+   documentation, and the documentation does not match this box.
+2. Is Stage 3b (a patched build) still worth 4 to 8 hours, when the shipped image
+   already answers six of six? Nothing in Stage 3b can change the main table
+   either way.
 
 ## Stage 2 — harness changes
 
