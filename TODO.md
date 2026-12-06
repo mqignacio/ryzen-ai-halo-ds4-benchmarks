@@ -352,6 +352,10 @@ case. Not a leaderboard.
 - MTP speculative decoding and DSpark support weights.
 - KV cache disk offload (script supports it via `KV_CACHE=1`, off by default).
 - HuggingFace chat-ui web front end.
+- Qwen4-35B-A3B in the main table. It was published 2026-12-04, after the plan.
+  The human chose to probe it only (2026-12-07): the ds4 GGUF is downloaded and
+  one load is attempted, and it joins the comparison only after a published
+  engine build loads it. See Stage 3c in the task file.
 
 ## Stages 19-22 — V4.1 Flash, four-model re-run, public repo (planned)
 Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.

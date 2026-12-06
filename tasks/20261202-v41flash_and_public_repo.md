@@ -330,6 +330,42 @@ Two things this stage must not do:
   other three models run the shipped image; mixing runtimes is a confound.
 - Do not claim ROCm vision works for V4.1 until a vision request actually passes.
 
+## Stage 3c — Qwen4-35B-A3B, probe only (decided 2026-12-07)
+
+Qwen4-35B-A3B was published on 2026-12-04, after this plan was written. The human
+chose Option A: download it and probe whether it loads, but keep it out of the
+four-model table.
+
+What is verified about it:
+
+| Fact | Evidence |
+|---|---|
+| `Qwen/Qwen4-35B-A3B`, created 2026-12-03, Apache-2.0 | Hugging Face API |
+| ~35B main parameters, ~3.8B active, ~20.5B per-layer n-gram parameters, 256 routed experts, 1M context, native text/image/video | `huggingface.co/blog/qwen4`, published 2026-12-04 |
+| Qwen3.8 Flash Next is the architectural preview of Qwen4 | same blog post |
+| ds4 GGUF: `antirez/qwen4-35b-a3b-gguf`, `Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf`, 65,350,746,112 bytes, SHA-256 `53075caa…`, of which 38.15 GiB is the BF16 n-gram table | Hugging Face API and the repo README |
+| The header's architecture key is `qwen4exp`, the same string Qwen3.8 uses here | read from the first 16 MiB of the file |
+
+What makes it a probe and not a measurement: the engine support is not published.
+The header carries `qwen4exp.attention.recurrent_layers` (41 entries),
+`qwen4exp.rope.dimension_sections`, `ds4.qwen4.routed_down_type`, and a different
+n-gram scheme (`ple.heads_per_ngram`, `ple.layers`, `ple.head_offsets`,
+`ple.head_vocab_sizes`) instead of Qwen3.8's `ple.row_count`, `ple.row_dimension`,
+`ple.seed`, `ple.vocab_base`, `ple.vocab_divisor`. `antirez/ds4` main was last
+pushed 2026-12-02, before the model, and it has no `qwen4-35b` branch although the
+GGUF README names one. The local image is dated 2026-11-15 and the newest
+published tag is 2026-11-30, so both predate the model. The README says the file
+was tested on ROCm hardware, so a working build exists somewhere that I could not
+find. [Unverified]
+
+- [x] Decision: probe only, four-model table unchanged, subjective packet stays at
+      four positions and 188 cells
+- [ ] Download started 2026-12-07 06:44 as systemd unit `pull-qwen4`, log
+      `logs/pull-qwen4-20261207.log`, SHA-256 gated
+- [ ] Attempt one load with the installed image and record the load numbers or the
+      exact error. Do not add it to the table until a published engine build
+      loads it
+
 ## Stage 4 — public repo
 
 - [ ] `LICENSE`: MIT, with the copyright holder name supplied by the human
