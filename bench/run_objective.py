@@ -427,15 +427,25 @@ def dim_vision(profile, model, log_, runs=3, only_cases=None):
                 f"finish={row.get('finish_reason')} chars={len(answer)}")
 
 
-def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None, vision=True):
+def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None, vision=True,
+                advertised_ctx=None):
     """Find the largest context that loads *and* returns the planted code.
 
     The caller leaves a server running at the profile default ctx: the prefill
     measurement needs it. Every rung then restarts the server at its own ctx.
+
+    The prefill probe is sized to fit the context that is actually running. A
+    profile whose default ctx is 4096 cannot accept an 8k probe: on 2026-12-05
+    that made the server answer HTTP 400 and the whole ladder for `ds41f-q2` was
+    skipped.
     """
     started = time.time()
     budget_s = budget_min * 60
-    prefill_rate, tokens_per_word = measure_prefill(profile, model, log_, 8192, 1.6, "context")
+    running_ctx = int(advertised_ctx or 8192)
+    prefill_target = max(1024, min(8192, int(running_ctx * 0.9)))
+    log(f"    prefill probe sized to {prefill_target} tokens for the running ctx {running_ctx}")
+    prefill_rate, tokens_per_word = measure_prefill(profile, model, log_, prefill_target, 1.6,
+                                                   "context")
     if not prefill_rate:
         log("    cannot measure prefill; context dimension skipped")
         return
@@ -456,7 +466,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None,
         size is corrected once and the attempt is resent; the miss is logged as
         a result, not hidden.
         """
-        nonlocal tokens_per_word
+        nonlocal tokens_per_word, prefill_rate
         target = int(ctx * FILL_FRACTION)
         code = f"{(SEED + run * 7919 + ctx) % 900000 + 100000:06d}"
         n_words = max(64, int(target / tokens_per_word))
@@ -516,6 +526,14 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None,
             if achieved:
                 tpv_samples.append(achieved / n_words)
                 tokens_per_word = statistics.median(tpv_samples)
+            # Re-measure prefill throughput at the size that just ran. The first
+            # probe is small (it must fit the profile's default ctx, which for a
+            # streamed model can be 4096), and this server's prefill is about 97
+            # tok/s on 3.6k tokens but 320 tok/s on 28k. Extrapolating every rung
+            # from the small probe made the budget estimate three times too
+            # expensive and stopped the ladder far below the real ceiling.
+            if achieved and row.get("ttft_s"):
+                prefill_rate = achieved / row["ttft_s"]
             log_.flush()
             log(f"    ctx {ctx} run {run}: {row['verdict']} "
                 f"prompt_tokens={achieved} ({achieved / ctx:.1%}) "
@@ -706,6 +724,7 @@ def main():
         ctx_needed = "context" in dims and need("context")
 
         prefill_rate = words_per_token = None
+        info = {}
         if todo:
             log(f"  loading {profile} at its profile default ctx")
             info = ds4.start_server(profile, ctx=None, vision=vision_ok)
@@ -763,7 +782,8 @@ def main():
             # The server is deliberately left running: the prefill measurement
             # needs it, and the first ladder rung restarts it anyway.
             dim_context(profile, model, log_, arch_max, budget_min,
-                        runs=args.runs, ladder=ladder, vision=vision_ok)
+                        runs=args.runs, ladder=ladder, vision=vision_ok,
+                        advertised_ctx=info.get("advertised_ctx"))
         ds4.stop_server()
 
     log("all requested work finished")
