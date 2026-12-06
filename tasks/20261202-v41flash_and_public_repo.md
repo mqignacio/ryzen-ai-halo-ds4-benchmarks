@@ -294,7 +294,11 @@ One results directory for the whole four-model run. Do not overwrite
       because a `(profile, dimension)` pair that already has rows is skipped.
 - [ ] `python3 bench/run_subjective.py --results-dir bench/results/<newdate>`
       44 generations, roughly 4-6 h.
-- [ ] `python3 bench/run_objective.py --verify` equivalent / `report_objective.py`
+- [x] Objective run finished 2026-12-05 17:24 in 16.84 h with 320 rows, then the
+      V4.1 context ladder was re-run on its own after a harness fix and finished
+      2026-12-06 01:52. 349 rows in total.
+- [x] `report_objective.py` generated `bench/results/20261205/objective.md`, and
+      `check_report.py` passes all 13 exit criteria.
 - [ ] `python3 bench/run_subjective.py --verify` must pass every check.
 - [ ] The human scores the packet blind: 188 cells, about 1.5-2 h.
 - [ ] `python3 bench/unblind_subjective.py --check-only` → 188/188, then

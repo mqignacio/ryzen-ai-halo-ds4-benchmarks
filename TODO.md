@@ -398,7 +398,8 @@ Subjective packet grows to four positions and 188 score cells.
       `unblind_subjective.py --selftest`
 - [x] Objective run started 2026-12-05 00:33 in `bench/results/20261205`, systemd
       unit `obj-20261205`, log `logs/objective-20261205.log`. Resumable
-- [ ] Objective report: `report_objective.py` plus `check_report.py` on that dir
+- [x] Objective report generated and checked: 349 rows, all 13 exit criteria
+      pass. V4.1 is usable to 262,144 tokens at 11.0 tok/s while streamed
 - [ ] Subjective run: 44 answers, then the human scores 188 cells
 
 ### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
