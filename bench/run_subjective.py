@@ -86,7 +86,10 @@ def generate(results_dir, profiles, only_cases=None, force=False):
             log("  every case already has an answer, skipping the load")
             continue
         log(f"  loading profile, {len(todo)} case(s) to run")
-        info = ds4.start_server(profile, ctx=None, vision=True)
+        # Only ask for an image path when this checkpoint has one on ROCm. A
+        # profile with an encoder file but no working path exits at startup, and
+        # the container is removed before its log can be read.
+        info = ds4.start_server(profile, ctx=None, vision=caps.has_vision(profile))
         if not info.get("ready"):
             log(f"  LOAD FAILED: {info.get('failure')} :: {(info.get('log_tail') or '')[-400:]}")
             ds4.stop_server()
