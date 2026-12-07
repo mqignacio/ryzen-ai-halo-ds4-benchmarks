@@ -360,11 +360,36 @@ find. [Unverified]
 
 - [x] Decision: probe only, four-model table unchanged, subjective packet stays at
       four positions and 188 cells
-- [ ] Download started 2026-12-07 06:44 as systemd unit `pull-qwen4`, log
-      `logs/pull-qwen4-20261207.log`, SHA-256 gated
-- [ ] Attempt one load with the installed image and record the load numbers or the
-      exact error. Do not add it to the table until a published engine build
-      loads it
+- [x] Download finished 2026-12-07 08:22 as systemd unit `pull-qwen4`, log
+      `logs/pull-qwen4-20261207.log`. 65,350,746,112 bytes, SHA-256 `53075caa…`,
+      which is the Hub's own LFS id
+- [x] Load attempted with the installed image and with the newest published one.
+      **Both refuse it, with the same message:**
+
+      ```
+      ds4: unsupported qwen4exp embedding_length 2048
+      ```
+
+      The installed image is `rocm-10.0` built 2026-11-15. The newest published
+      tag `rocm-10.0_20261130T050527` was pulled under its dated name, so the
+      `rocm-10.0` tag the four-model run used was not touched, and it gives the
+      identical error. So no published build loads this file, which matches the
+      engine evidence above. Qwen4 stays out of the table until a build exists.
+
+The header difference that explains the refusal, read from both files:
+
+| Key | Qwen4-35B-A3B | Qwen3.8 Flash Next |
+|---|---|---|
+| `qwen4exp.embedding_length` | 2048 | 2560 |
+| `qwen4exp.block_count` | 41 | 49 |
+| `qwen4exp.expert_count` | 256 | 512 |
+| `qwen4exp.attention.head_count` | 16 | 24 |
+| `qwen4exp.context_length` | 1,048,576 | 262,144 |
+| `qwen4exp.vocab_size` | absent | 248,320 |
+
+The file itself is sound: it downloads and verifies against the Hub's hash. The
+blocker is the engine, and the message names the exact check that fails, which is
+the useful part for the ds4 author.
 
 ## Stage 4 — public repo
 
