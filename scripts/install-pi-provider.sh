@@ -4,8 +4,11 @@
 # Backs up the live file first, keeps every other provider untouched, and
 # re-validates the JSON before writing. Safe to re-run.
 #
-# Note: contextWindow is 126000 to match the server's --ctx. The AMD playbook
-# says 131072; that is larger than the server, and pi would overflow.
+# Note: every contextWindow here equals the largest ctx that the benchmark ladder
+# proved on this box, and scripts/models.sh starts each profile at the same value.
+# The two must agree: if pi believes it has more room than the server, it
+# overflows. The AMD playbook says 131072 for V4 Flash, which is smaller than what
+# the ladder proved here.
 #
 # Usage: scripts/install-pi-provider.sh
 

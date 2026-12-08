@@ -31,7 +31,7 @@
           "input": [
             "text"
           ],
-          "contextWindow": 126000,
+          "contextWindow": 393216,
           "maxTokens": 65536,
           "cost": {
             "input": 0,
@@ -55,7 +55,7 @@
           "input": [
             "text"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 196608,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
@@ -71,7 +71,7 @@
           "input": [
             "text"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 196608,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
@@ -95,7 +95,7 @@
           "input": [
             "text"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 196608,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
@@ -120,7 +120,7 @@
             "text",
             "image"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 262144,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
@@ -137,7 +137,7 @@
             "text",
             "image"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 262144,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
@@ -162,8 +162,33 @@
             "text",
             "image"
           ],
-          "contextWindow": 32768,
+          "contextWindow": 262144,
           "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash 1017, streamed (ds4.c local)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
           "cost": {
             "input": 0,
             "output": 0,

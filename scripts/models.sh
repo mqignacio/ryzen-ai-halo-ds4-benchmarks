@@ -57,7 +57,9 @@ load_model_profile() {
       MODEL_REPO="antirez/glm-5.3-flash-gguf"
       MODEL_FILE="GLM-5.3-Flash-Q2.gguf"
       MODEL_BYTES=96505816384
-      MODEL_CTX=32768
+      # Largest ctx that loaded and returned the needle, 20261130. Planned memory
+      # 95.23 GiB at this size, which is the closest of the four to the pool limit.
+      MODEL_CTX=196608
       MODEL_MTP=1
       MODEL_VISION_REPO="antirez/glm-5.3-flash-gguf"
       MODEL_VISION_FILE="GLM-5.3-Flash-Vision-Encoder.gguf"
@@ -68,7 +70,9 @@ load_model_profile() {
       MODEL_REPO="antirez/qwen3.8-flash-next-gguf"
       MODEL_FILE="Qwen3.8-Flash-Next-Q2.gguf"
       MODEL_BYTES=147207127040
-      MODEL_CTX=32768
+      # Largest ctx that loaded and returned the needle, 20261130. This is also the
+      # model's architectural maximum. Planned memory 51.74 GiB at this size.
+      MODEL_CTX=262144
       MODEL_MTP=1
       MODEL_PREFILL_CHUNK=1024
       MODEL_VISION_REPO="ggml-org/Qwen3.8-Flash-Next-GGUF"
@@ -80,7 +84,9 @@ load_model_profile() {
       MODEL_REPO="antirez/deepseek-v4.1-flash-gguf"
       MODEL_FILE="DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"
       MODEL_BYTES=365713686528
-      MODEL_CTX=32768
+      # Largest ctx the ladder reached, 20261206, stopped on its time budget and not
+      # on a failure. Planned memory 92.62 GiB at this size.
+      MODEL_CTX=262144
       MODEL_SSD=1
       # The antirez encoder is rejected by the image: "DeepSeek vision sidecar
       # does not match the language checkpoint". The kyuz0 1017 BF16 encoder is
@@ -96,7 +102,9 @@ load_model_profile() {
       MODEL_REPO="antirez/deepseek-v4-gguf"
       MODEL_FILE="DeepSeek-V4-Flash-Vision-Exp-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8.gguf"
       MODEL_BYTES=86720111776
-      MODEL_CTX=126000
+      # Largest ctx that loaded and returned the needle, 20261130. Planned memory
+      # 89.16 GiB at this size, so it fits the 110 GiB pool.
+      MODEL_CTX=393216
       MODEL_VISION_REPO="antirez/deepseek-v4-gguf"
       MODEL_VISION_FILE="DeepSeek-V4-Flash-Vision-Encoder.gguf"
       MODEL_VISION_BYTES=932857760

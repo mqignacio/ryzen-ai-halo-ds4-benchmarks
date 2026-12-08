@@ -163,6 +163,23 @@ scripts/install-pi-provider.sh
 It backs up `~/.pi/agent/models.json` first, then adds the `ds4` provider.
 Other providers are left alone.
 
+Every model entry uses the largest context that the benchmark ladder proved on
+this machine, and `scripts/models.sh` starts the same profile at the same value.
+The two must agree. If pi believes it has more room than the server, it
+overflows.
+
+| Profile | pi model id | Context | Memory at that size |
+|---|---|---|---|
+| `v4flash-vision` | `deepseek-v4-flash` | 393,216 | 89.16 GiB planned |
+| `glm53-q2` | `glm-5.3-flash`, `-chat`, `-reasoner` | 196,608 | 95.23 GiB planned |
+| `qwen38-q2` | `qwen3.8-flash-next`, `-chat`, `-reasoner` | 262,144 | 51.74 GiB planned |
+| `ds41f-q2` | `deepseek-v4.1-flash` | 262,144 | 92.62 GiB planned |
+
+The top of each window is usable but slow to fill. A prompt that fills it takes
+about 47 minutes to prefill on V4 Flash, 31 minutes on GLM, 15 minutes on Qwen3.8
+and 18 minutes on V4.1. The server prints a warning at 393,216 because it moves
+the KV cache to managed memory at that size.
+
 ## Daily use
 
 ### Start the server
