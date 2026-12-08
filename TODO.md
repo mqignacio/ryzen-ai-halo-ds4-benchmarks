@@ -418,7 +418,7 @@ with the kyuz0 1017 encoder, so V4.1 vision is measured in the main table instea
 of being attempted from a patched build. A patched runtime cannot improve on a
 measurement that exists, and it would mix runtimes inside one table.
 
-### Stage 22 — public repo — `[in_progress]`
+### Stage 22 — public repo — `[completed]`
 Local folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`, public repo
 `ryzen-ai-halo-ds4-benchmarks`. MIT licence, top-level README, absolute-path scrub,
 full-history secret scan, `v1.0.0` tag, then the human creates the empty GitHub
@@ -435,5 +435,9 @@ remote and the push happens after that. Single judge, stated as a limitation.
       hex run is a commit SHA or a published sha256
 - [x] All four self-tests pass after the scrub
 - [x] `v1.0.0` tagged on the published tree
-- [ ] The human creates the empty GitHub repo, then the remote is added and the
-      branch and tag are pushed
+- [x] The human created `https://github.com/mqignacio/ryzen-ai-halo-ds4-benchmarks`.
+      Pushed `master` and `v1.0.0` over SSH. Remote branch head and tag both equal
+      local `24780e3`
+- [x] Verified from a fresh clone: 90 files, 0 weights, 0 absolute home paths,
+      all four self-tests pass, `check_report.py` passes 12 of 12, and the packet
+      reads 188/188

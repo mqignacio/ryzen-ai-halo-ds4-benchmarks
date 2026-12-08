@@ -450,11 +450,17 @@ the useful part for the ds4 author.
       key files hold an absolute `results_dir` path that goes stale. Folder is
       renamed, selftests re-run and passing, and the path is scrubbed.
 - [x] Tag `v1.0.0` so published numbers map to a commit.
-- [ ] **Then** tell the human to create the empty GitHub repo
+- [x] **Then** tell the human to create the empty GitHub repo
       `ryzen-ai-halo-ds4-benchmarks`. Do not ask earlier: an empty remote invites a
       push of a tree that still has absolute paths in it.
-- [ ] Add the remote, push the branch and the tag, and confirm the pushed tree
-      matches `git rev-parse HEAD`.
+- [x] Add the remote, push the branch and the tag, and confirm the pushed tree
+      matches `git rev-parse HEAD`. Pushed `master` and `v1.0.0` to
+      `https://github.com/mqignacio/ryzen-ai-halo-ds4-benchmarks`. Fetch uses
+      HTTPS, push uses SSH, so no token is in any URL. Remote branch head and tag
+      both equal `24780e3`.
+- [x] Verified from a fresh clone: all four self-tests pass, `check_report.py`
+      passes 12 of 12, the packet reads 188/188, there are no weights and no
+      absolute home path in the tree.
 - [ ] Do not publish weights (already gitignored) or any HF token.
 
 ## Exit criteria
