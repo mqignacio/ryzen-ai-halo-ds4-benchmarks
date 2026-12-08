@@ -80,12 +80,17 @@ load_model_profile() {
       MODEL_REPO="antirez/deepseek-v4.1-flash-gguf"
       MODEL_FILE="DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"
       MODEL_BYTES=365713686528
-      MODEL_CTX=4096
+      MODEL_CTX=32768
       MODEL_SSD=1
-      MODEL_VISION_REPO="antirez/deepseek-v4.1-flash-gguf"
-      MODEL_VISION_FILE="DeepSeek-V4.1-Flash-Vision.gguf"
+      # The antirez encoder is rejected by the image: "DeepSeek vision sidecar
+      # does not match the language checkpoint". The kyuz0 1017 BF16 encoder is
+      # accepted and answered six of six cases on 2026-12-07, so it is the one
+      # this profile declares. The two encoders are the same size and different
+      # files; see the hash table in runbook.md.
+      MODEL_VISION_REPO="kyuz0/deepseek-v4.1-flash-gguf"
+      MODEL_VISION_FILE="DeepSeek-V4.1-Flash-1017-vision-BF16.gguf"
       MODEL_VISION_BYTES=970555552
-      MODEL_NOTE="DeepSeek V4.1 Flash 1017, IQ2_XXS/Q2_K imatrix, 340.60 GiB. Cannot be resident: 189 GiB of Engram tables are read from disk, so it needs --ssd-streaming. ROCm does text only: upstream docs/MODELS.md says V4.1 vision is Metal-only, so the encoder on disk does not mean vision works here."
+      MODEL_NOTE="DeepSeek V4.1 Flash 1017, IQ2_XXS/Q2_K imatrix, 340.60 GiB. Cannot be resident: 189 GiB of Engram tables are read from disk, so it needs --ssd-streaming. Images work on ROCm through the kyuz0 1017 BF16 encoder; the antirez encoder of the same size is rejected as not matching this checkpoint."
       ;;
     v4flash-vision)
       MODEL_REPO="antirez/deepseek-v4-gguf"

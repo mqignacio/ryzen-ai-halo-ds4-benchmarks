@@ -6,11 +6,11 @@ the script and regenerate.
 
 | | |
 |---|---|
-| Generated | 2026-12-07T06:36:31+08:00 |
+| Generated | 2026-12-08T23:22:43+08:00 |
 | Machine | AMD Ryzen AI MAX+ 395 (Strix Halo, `gfx1151`), 125.12 GiB RAM, 110 GiB GPU shared pool, ROCm 10.0.0 |
 | Raw log | `bench/results/20261205/raw.jsonl` |
-| Raw rows | 349 |
-| Raw SHA-256 | `738bd9bb39f97d260e866efe02da3c026f1b27cf0f6b97b1bcf5437eeed68f26` |
+| Raw rows | 386 |
+| Raw SHA-256 | `04b82b404ec733cb81a31a1e6055a160159906221e93220c3dd6ccdc35bf38a8` |
 | Sampling | `temperature: 0`, fixed `seed`, `max_tokens` fixed per task and listed per dimension |
 | Runs per cell | 3 |
 | Subjective quality | **not measured in this report** |
@@ -20,7 +20,7 @@ Reproduce everything:
 ```
 python3 bench/make_vision_cases.py          # regenerate the images
 python3 bench/selfcheck_cases.py            # prove the hidden tests can pass and fail
-python3 bench/run_objective.py              # run all four dimensions, ~49.3 h
+python3 bench/run_objective.py              # run all four dimensions, ~94.6 h
 python3 bench/report_objective.py           # regenerate this report from raw.jsonl
 ```
 
@@ -31,7 +31,7 @@ python3 bench/report_objective.py           # regenerate this report from raw.js
 | DeepSeek V4 Flash Vision Exp (IQ2_XXS) | resident | 393,216 | 15.0 (15.0–15.0) | 21/24 (88%) | 15/18 (83%) |
 | GLM 5.3 Flash (Q2) | resident | 196,608 | 15.6 (15.5–15.6) | 24/24 (100%) | 18/18 (100%) |
 | Qwen3.8 Flash Next (Q2) | resident | 262,144 | 35.9 (32.6–36.0) | 18/24 (75%) | 18/18 (100%) |
-| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | streaming | 262,144 | 11.0 (9.7–11.0) | 21/24 (88%) | n/a (no ROCm encoder for this checkpoint) |
+| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | streaming | 262,144 | 11.0 (9.7–11.0) | 21/24 (88%) | 15/18 (83%) |
 
 **A streamed number and a resident number are not the same measurement.** The `Regime` column says which is which.
 
@@ -265,18 +265,18 @@ is recorded as such.
 | DeepSeek V4 Flash Vision Exp (IQ2_XXS) | 6 | 15/18 | 83% | 0/18 |
 | GLM 5.3 Flash (Q2) | 6 | 18/18 | 100% | 0/18 |
 | Qwen3.8 Flash Next (Q2) | 6 | 18/18 | 100% | 0/18 |
-| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | not run | n/a (no ROCm encoder for this checkpoint) | — | — |
+| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | 6 | 15/18 | 83% | 0/18 |
 
 ### Controls
 
 | Case | DeepSeek V4 Flash Vision Exp | GLM 5.3 Flash | Qwen3.8 Flash Next | DeepSeek V4.1 Flash 1017 |
 |---|---|---|---|---|
-| v1_bar_max | 0/3 | 0/3 | 0/3 | n/a |
-| v2_line_crossing | 0/3 | 0/3 | 0/3 | n/a |
-| v3_shape_count | 0/3 | 0/3 | 0/3 | n/a |
-| v4_word | 0/3 | 0/3 | 0/3 | n/a |
-| v5_flowchart | 0/3 | 0/3 | 0/3 | n/a |
-| v6_trend | 0/3 | 0/3 | 0/3 | n/a |
+| v1_bar_max | 0/3 | 0/3 | 0/3 | 0/3 |
+| v2_line_crossing | 0/3 | 0/3 | 0/3 | 0/3 |
+| v3_shape_count | 0/3 | 0/3 | 0/3 | 0/3 |
+| v4_word | 0/3 | 0/3 | 0/3 | 0/3 |
+| v5_flowchart | 0/3 | 0/3 | 0/3 | 0/3 |
+| v6_trend | 0/3 | 0/3 | 0/3 | 0/3 |
 
 **DeepSeek V4 Flash Vision Exp (IQ2_XXS)**: 15/18 image runs passed (83%). The free-text case was graded by the aiand model: **fail** — It captures the upward trend and July dip but omits the reference's rough magnitude from about 18 to about 83.
 
@@ -284,7 +284,7 @@ is recorded as such.
 
 **Qwen3.8 Flash Next (Q2)**: 18/18 image runs passed (100%). The free-text case was graded by the aiand model: **pass** — The answer captures the overall rise from about 18 to over 80, the temporary July dip, and the resumed upward trend.
 
-**DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)**: n/a: upstream `docs/MODELS.md` says V4.1 Flash vision is currently Metal-only and `docs/STRIX_HALO.md` says it is not supported on ROCm. The 1017 vision encoder is on disk, but no ROCm path loads it, so this cell is not measured. It is not zero passes.
+**DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)**: 15/18 image runs passed (83%). The free-text case was graded by the aiand model: **fail** — It captures the rising trend and July dip but omits the reference's rough magnitude from about 18 to about 83.
 
 ## Failures and anomalies
 
@@ -297,6 +297,7 @@ out or errors is a finding.
 | DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | coding | fail | no runnable code produced | 3 |
 | DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | context | error | error | 1 |
 | DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | context | skipped_budget | estimated cost exceeded the remaining time budget | 1 |
+| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | vision | fail | grader said fail: It captures the rising trend and July dip but omits  | 3 |
 | GLM 5.3 Flash (Q2) | context | skipped_budget | estimated cost exceeded the remaining time budget | 1 |
 | Qwen3.8 Flash Next (Q2) | coding | fail | no runnable code produced | 6 |
 | DeepSeek V4 Flash Vision Exp (IQ2_XXS) | coding | fail | no runnable code produced | 3 |
@@ -306,7 +307,7 @@ out or errors is a finding.
 
 Answers that hit `max_tokens` (`finish_reason: length`), controls excluded: DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) / coding: 3, Qwen3.8 Flash Next (Q2) / coding: 6, DeepSeek V4 Flash Vision Exp (IQ2_XXS) / coding: 3
 
-15 control runs also hit the cap. That is expected: with no image the model reasons about the missing image until the budget ends, which counts as a control pass because it did not answer the question.
+24 control runs also hit the cap. That is expected: with no image the model reasons about the missing image until the budget ends, which counts as a control pass because it did not answer the question.
 
 ## Limitations
 
@@ -330,7 +331,7 @@ Answers that hit `max_tokens` (`finish_reason: length`), controls excluded: Deep
   measurement.
 - **ROCm only.** No CUDA or Metal comparison was made.
 - **3 runs per cell, and the runs are not independent samples.**
-  **68 of 72 repeated cells produced byte-identical answers on every run** (coding 31/32, speed 4/4, vision 33/36). The server ignores client sampling knobs while thinking is on, so three runs of a thinking-on cell are repeats of one deterministic answer, not three independent samples. The spreads reported here measure run-to-run stability; they are not sampling variance.
+  **80 of 84 repeated cells produced byte-identical answers on every run** (coding 31/32, speed 4/4, vision 45/48). The server ignores client sampling knobs while thinking is on, so three runs of a thinking-on cell are repeats of one deterministic answer, not three independent samples. The spreads reported here measure run-to-run stability; they are not sampling variance.
 - **Context ladder budget.** Each resident model got 330 minutes
   for the context ladder, and a streamed model gets its own budget because every
   rung costs more wall time when the weights come from the disk. Where the
@@ -380,4 +381,4 @@ Per model, from the tables above:
 - **DeepSeek V4 Flash Vision Exp (IQ2_XXS)** — up to about 393,216 tokens of context; 15.0 tok/s decode; 21/24 coding task runs passed; 15/18 image runs passed.
 - **GLM 5.3 Flash (Q2)** — up to about 196,608 tokens of context; 15.6 tok/s decode; 24/24 coding task runs passed; 18/18 image runs passed.
 - **Qwen3.8 Flash Next (Q2)** — up to about 262,144 tokens of context; 35.9 tok/s decode; 18/24 coding task runs passed; 18/18 image runs passed.
-- **DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)** — up to about 262,144 tokens of context; 11.0 tok/s decode; 21/24 coding task runs passed.
+- **DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)** — up to about 262,144 tokens of context; 11.0 tok/s decode; 21/24 coding task runs passed; 15/18 image runs passed.

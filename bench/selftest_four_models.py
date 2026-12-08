@@ -45,6 +45,11 @@ import run_subjective as subj        # noqa: E402
 import unblind_subjective as unblind  # noqa: E402
 
 PROFILES = caps.PROFILES
+# A fifth, synthetic profile with no vision entry, so the n/a path stays tested
+# after V4.1 was measured working. `caps.has_vision` is False for any profile the
+# map does not hold, and `caps.regime` says "unknown" for it, which is honest for
+# a fixture.
+FIXTURE_PROFILES = PROFILES + ["fixture-novision"]
 TS = "2026-12-02T12:00:00+0800"
 
 CODING_CASES = [f"c{i}" for i in range(1, 9)]
@@ -61,7 +66,7 @@ def row(profile, dimension, case_id, run, **fields):
         "ts": TS,
         "model_profile": profile,
         "regime": caps.regime(profile),
-        "model_id": f"fixture-{PROFILES.index(profile)}",
+        "model_id": f"fixture-{FIXTURE_PROFILES.index(profile)}",
         "dimension": dimension,
         "case_id": case_id,
         "run": run,
@@ -78,7 +83,7 @@ def row(profile, dimension, case_id, run, **fields):
 
 def objective_rows():
     rows = []
-    for i, profile in enumerate(PROFILES):
+    for i, profile in enumerate(FIXTURE_PROFILES):
         rate = 10.0 + i          # a streamed model is the slowest in the fixture
         rows.append(row(profile, "load", "profile_default", 0,
                         params={"architectural_max": 262144, "advertised_ctx": CONTEXT_CTX,
@@ -288,8 +293,8 @@ def main():
         summary = report.split("## Summary")[1].split("##")[0] if "## Summary" in report else ""
         model_rows = [ln for ln in summary.split("\n") if ln.startswith("| ")
                       and not ln.startswith("| Model") and "---" not in ln]
-        ok("summary table has one row per model", len(model_rows) == len(PROFILES),
-           f"{len(model_rows)} rows, expected {len(PROFILES)}")
+        ok("summary table has one row per model", len(model_rows) == len(FIXTURE_PROFILES),
+           f"{len(model_rows)} rows, expected {len(FIXTURE_PROFILES)}")
         ok("summary table has a Regime column", "| Model | Regime |" in summary,
            summary.split("\n")[0][:120] if summary else "no summary")
         ok("the streamed model is labelled streaming in its row",
@@ -297,7 +302,7 @@ def main():
            [ln[:60] for ln in model_rows if "streaming" in ln][:1])
         ok("resident models are labelled resident",
            sum(1 for ln in model_rows if "| resident |" in ln)
-           == sum(1 for p in PROFILES if caps.regime(p) == "resident"),
+           == sum(1 for p in FIXTURE_PROFILES if caps.regime(p) == "resident"),
            f"{sum(1 for ln in model_rows if '| resident |' in ln)} resident rows")
         ok("the no-vision model's cell reads n/a with a reason",
            caps.VISION_NA in report, caps.VISION_NA)

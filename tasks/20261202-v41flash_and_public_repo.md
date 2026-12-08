@@ -306,7 +306,16 @@ One results directory for the whole four-model run. Do not overwrite
       2026-12-08T22:15:57+0800. The judge used only 1, 3 and 5, with 143 of 188
       cells at 5, and the report states that.
 
-## Stage 3b — ROCm vision for V4.1, approved
+## Stage 3b — ROCm vision for V4.1, approved — **dropped 2026-12-08**
+
+Dropped by the human. The shipped image already answers six of six vision cases
+with the kyuz0 1017 encoder, so the vision dimension is now measured in the main
+table directly (see the note under Stage 1 and Stage 3). A patched build cannot
+improve on a measurement that already exists, and mixing a patched runtime into a
+table where the other three models use the shipped image would be a confound. The
+patch attempt is not run.
+
+
 
 Run this after Stage 3 has produced the text-only result, so a failure costs
 nothing. The main table is never blocked by this stage.
@@ -331,6 +340,25 @@ Two things this stage must not do:
 - Do not put patched-build vision numbers into the main comparison table. The
   other three models run the shipped image; mixing runtimes is a confound.
 - Do not claim ROCm vision works for V4.1 until a vision request actually passes.
+
+## V4.1 vision goes into the table (decided 2026-12-08)
+
+The human chose to measure it rather than print `n/a`. What changed:
+
+- `bench/capabilities.py` now says `vision: True` for `ds41f-q2`.
+- `scripts/models.sh` declares the kyuz0 `DeepSeek-V4.1-Flash-1017-vision-BF16.gguf`
+  as that profile's encoder, because the image rejects the antirez encoder with
+  `DeepSeek vision sidecar does not match the language checkpoint`.
+- The profile's default context moved from 4096 to 32768, because three subjective
+  cases ask for up to 16384 output tokens and 4096 would have truncated that model
+  while the other three ran at 32k or 126k.
+- The vision dimension was re-run for `ds41f-q2` only: 36 rows, 15 of 18 case runs
+  passed. The three failures are all `v6_trend`, where the answer names the rising
+  trend and the July dip but omits the reference's magnitude, which is the same
+  reason V4 Flash Vision fails that case.
+- `objective.md` regenerated from 386 rows, and `check_report.py` passes. It now
+  runs 12 checks instead of 13, because the `n/a` check only applies when a
+  profile has no vision path and none is in that state now.
 
 ## Stage 3c — Qwen4-35B-A3B, probe only (decided 2026-12-07)
 

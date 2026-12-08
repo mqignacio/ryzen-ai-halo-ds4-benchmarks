@@ -402,19 +402,21 @@ Subjective packet grows to four positions and 188 score cells.
       `unblind_subjective.py --selftest`
 - [x] Objective run started 2026-12-05 00:33 in `bench/results/20261205`, systemd
       unit `obj-20261205`, log `logs/objective-20261205.log`. Resumable
-- [x] Objective report generated and checked: 349 rows, all 13 exit criteria
-      pass. V4.1 is usable to 262,144 tokens at 11.0 tok/s while streamed
+- [x] Objective report generated and checked. After the V4.1 vision re-run the
+      report is built from 386 rows and passes every applicable exit criterion.
+      V4.1 is usable to 262,144 tokens at 11.0 tok/s while streamed, codes
+      21/24, and passes 15/18 vision runs
 - [x] Subjective run: 44 answers in `bench/results/20261205`, verify 6/6
 - [x] The human scored 188/188 cells blind; `scores_confirmed_at`
       2026-12-08T22:15:57+0800; `subjective.md` written
 - [x] Report states the judge's score distribution: only 1, 3 and 5 were used,
       with 143 of 188 cells at 5
 
-### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
-Approved. Build `kyuz0/ds4` at `f46631e` with the three overlays and
-`vision-checkpoint-1017.patch`, then run one vision case. Fallback is already
-decided: if it fails, publish the text-only result and record the error. A
-second 340 GiB download only happens if the encoder hashes differ.
+### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[dropped 2026-12-08]`
+Dropped by the human. The shipped image already answers six of six vision cases
+with the kyuz0 1017 encoder, so V4.1 vision is measured in the main table instead
+of being attempted from a patched build. A patched runtime cannot improve on a
+measurement that exists, and it would mix runtimes inside one table.
 
 ### Stage 22 — public repo — `[not_started]`
 Local folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`, public repo

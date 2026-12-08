@@ -5,8 +5,9 @@ Two facts per profile, and they are different kinds of fact:
 
   vision      whether this checkpoint has a working image path on ROCm here.
               A vision encoder file on disk is not the same thing as a working
-              path. Upstream ds4 documents V4.1 Flash vision as Metal-only, so
-              `ds41f-q2` has the encoder on disk and still reports no vision.
+              path. `ds41f-q2` was recorded as no-vision from the upstream docs
+              on 2026-12-02, and measured working on 2026-12-07 with the kyuz0
+              1017 encoder, so it is True and the cell is a measurement.
   streaming   whether the server runs the model from disk with
               `--ssd-streaming` instead of holding it resident.
 
@@ -25,10 +26,12 @@ CAPS = {
     "v4flash-vision": {"vision": True,  "streaming": False},
     "glm53-q2":       {"vision": True,  "streaming": False},
     "qwen38-q2":      {"vision": True,  "streaming": False},
-    "ds41f-q2":       {"vision": False, "streaming": True},
+    "ds41f-q2":       {"vision": True,  "streaming": True},
 }
 
-# Short form, for a table cell.
+# The n/a wording is kept for a profile that has no working image path. No
+# profile in this benchmark is in that state now: V4.1 was measured working with
+# the kyuz0 1017 encoder on 2026-12-07, so the cell is a measurement.
 VISION_NA = "n/a (no ROCm encoder for this checkpoint)"
 
 # Long form, for the note under the table.
