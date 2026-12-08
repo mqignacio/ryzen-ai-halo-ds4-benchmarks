@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-01T23:54:32+0800",
-  "results_dir": "/home/mqi/proj-deepseek-v4-flash-ds4/bench/results/20261201",
+  "results_dir": "/home/user/proj-deepseek-v4-flash-ds4/bench/results/20261201",
   "warning": "NOT BLIND. Do not open this file before the human has finished scoring.",
   "shuffle_seed": 20261201,
   "sampling": {
