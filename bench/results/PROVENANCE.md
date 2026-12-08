@@ -16,8 +16,9 @@ and refuses to finish if it counted zero replacements.
 | `bench/results/20261205/subjective_key.json` | 1 | the `results_dir` field |
 | `bench/results/20261130/raw-attempt1-budget2048.jsonl` | 2 | a path inside one model's own traceback output, in the `c4_lru_cache` row |
 
-Total: 4 replacements in 3 files. After the run, `git grep /home/mqi` returns
-nothing, and every JSON file still parses.
+Total: 4 replacements in 3 files. After the run, a fixed-string search for the
+real home path across tracked files returns nothing, and every JSON file still
+parses.
 
 Two things were deliberately left alone:
 
