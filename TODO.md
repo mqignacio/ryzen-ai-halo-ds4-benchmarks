@@ -404,7 +404,11 @@ Subjective packet grows to four positions and 188 score cells.
       unit `obj-20261205`, log `logs/objective-20261205.log`. Resumable
 - [x] Objective report generated and checked: 349 rows, all 13 exit criteria
       pass. V4.1 is usable to 262,144 tokens at 11.0 tok/s while streamed
-- [ ] Subjective run: 44 answers, then the human scores 188 cells
+- [x] Subjective run: 44 answers in `bench/results/20261205`, verify 6/6
+- [x] The human scored 188/188 cells blind; `scores_confirmed_at`
+      2026-12-08T22:15:57+0800; `subjective.md` written
+- [x] Report states the judge's score distribution: only 1, 3 and 5 were used,
+      with 143 of 188 cells at 5
 
 ### Stage 21 — ROCm vision for V4.1 (task stage 3b) — `[not_started]`
 Approved. Build `kyuz0/ds4` at `f46631e` with the three overlays and

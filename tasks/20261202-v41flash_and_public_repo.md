@@ -300,9 +300,11 @@ One results directory for the whole four-model run. Do not overwrite
 - [x] `report_objective.py` generated `bench/results/20261205/objective.md`, and
       `check_report.py` passes all 13 exit criteria.
 - [ ] `python3 bench/run_subjective.py --verify` must pass every check.
-- [ ] The human scores the packet blind: 188 cells, about 1.5-2 h.
-- [ ] `python3 bench/unblind_subjective.py --check-only` → 188/188, then
-      `--confirm-scores-complete --write-report`.
+- [x] The human scores the packet blind: 188 cells, about 1.5-2 h.
+- [x] `python3 bench/unblind_subjective.py --check-only` → 188/188, then
+      `--confirm-scores-complete --write-report`. `scores_confirmed_at`
+      2026-12-08T22:15:57+0800. The judge used only 1, 3 and 5, with 143 of 188
+      cells at 5, and the report states that.
 
 ## Stage 3b — ROCm vision for V4.1, approved
 
