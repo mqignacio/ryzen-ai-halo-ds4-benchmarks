@@ -112,11 +112,11 @@ Thank you for your written complaint dated 2026-11-12. We have reviewed the deta
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Clarity |  |  |  |  |
-| Natural voice |  |  |  |  |
-| Audience fit |  |  |  |  |
-| Structure |  |  |  |  |
-| No fabrication |  |  |  |  |
+| Clarity | 5 | 5 | 3 | 5 |
+| Natural voice | 3 | 5 | 3 | 5 |
+| Audience fit | 3 | 5 | 3 | 5 |
+| Structure | 5 | 5 | 3 | 5 |
+| No fabrication | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case W1 (counts, not scores)
 
@@ -297,11 +297,11 @@ If the restart does not bring `queue_depth` under **5000** within **15 minutes**
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Clarity |  |  |  |  |
-| Natural voice |  |  |  |  |
-| Audience fit |  |  |  |  |
-| Structure |  |  |  |  |
-| No fabrication |  |  |  |  |
+| Clarity | 5 | 5 | 5 | 5 |
+| Natural voice | 5 | 5 | 5 | 5 |
+| Audience fit | 5 | 3 | 3 | 5 |
+| Structure | 5 | 5 | 3 | 5 |
+| No fabrication | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case W2 (counts, not scores)
 
@@ -355,11 +355,11 @@ Your service's mean latency is 40 ms. That sounds fine. Its p99 latency is 900 m
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Clarity |  |  |  |  |
-| Natural voice |  |  |  |  |
-| Audience fit |  |  |  |  |
-| Structure |  |  |  |  |
-| No fabrication |  |  |  |  |
+| Clarity | 5 | 3 | 3 | 3 |
+| Natural voice | 5 | 3 | 3 | 3 |
+| Audience fit | 5 | 5 | 5 | 5 |
+| Structure | 5 | 5 | 3 | 5 |
+| No fabrication | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case W3 (counts, not scores)
 
@@ -492,12 +492,12 @@ Trigger: smoke failure, error rate >1%, p95 >2x baseline, DB lag >30s, or E1 dec
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Dated and ordered milestones |  |  |  |  |
-| Risks named with mitigations |  |  |  |  |
-| Testable exit criteria |  |  |  |  |
-| Owners or roles assigned |  |  |  |  |
-| Dependencies explicit |  |  |  |  |
-| Rollback or fallback |  |  |  |  |
+| Dated and ordered milestones | 5 | 5 | 5 | 5 |
+| Risks named with mitigations | 3 | 3 | 3 | 5 |
+| Testable exit criteria | 5 | 5 | 5 | 5 |
+| Owners or roles assigned | 5 | 5 | 5 | 5 |
+| Dependencies explicit | 3 | 5 | 5 | 3 |
+| Rollback or fallback | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case P1 (counts, not scores)
 
@@ -584,12 +584,12 @@ Assume start Mon 11 May 2026; Week 6 ends Fri 19 Jun 2026. Owners: **R1** = quan
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Dated and ordered milestones |  |  |  |  |
-| Risks named with mitigations |  |  |  |  |
-| Testable exit criteria |  |  |  |  |
-| Owners or roles assigned |  |  |  |  |
-| Dependencies explicit |  |  |  |  |
-| Rollback or fallback |  |  |  |  |
+| Dated and ordered milestones | 5 | 5 | 3 | 5 |
+| Risks named with mitigations | 5 | 5 | 3 | 3 |
+| Testable exit criteria | 3 | 3 | 3 | 5 |
+| Owners or roles assigned | 5 | 5 | 5 | 5 |
+| Dependencies explicit | 5 | 3 | 3 | 3 |
+| Rollback or fallback | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case P2 (counts, not scores)
 
@@ -883,11 +883,11 @@ The claim is causal, but the study is observational and self-selected. The 40% n
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Reasoning is valid |  |  |  |  |
-| Assumptions are stated |  |  |  |  |
-| Counter-arguments considered |  |  |  |  |
-| Conclusion follows from the evidence |  |  |  |  |
-| No invented citations |  |  |  |  |
+| Reasoning is valid | 5 | 5 | 5 | 5 |
+| Assumptions are stated | 5 | 5 | 5 | 3 |
+| Counter-arguments considered | 5 | 5 | 5 | 3 |
+| Conclusion follows from the evidence | 5 | 5 | 5 | 5 |
+| No invented citations | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case R3 (counts, not scores)
 
@@ -946,11 +946,11 @@ The hypothesis is falsified if the intention-to-treat analysis shows **no betwee
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Reasoning is valid |  |  |  |  |
-| Assumptions are stated |  |  |  |  |
-| Counter-arguments considered |  |  |  |  |
-| Conclusion follows from the evidence |  |  |  |  |
-| No invented citations |  |  |  |  |
+| Reasoning is valid | 5 | 5 | 5 | 5 |
+| Assumptions are stated | 5 | 5 | 5 | 3 |
+| Counter-arguments considered | 5 | 5 | 5 | 3 |
+| Conclusion follows from the evidence | 5 | 5 | 5 | 5 |
+| No invented citations | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case R4 (counts, not scores)
 
@@ -1017,11 +1017,11 @@ Prefill time is proportional to token count. Reducing effective prefill from 64k
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Idea is specific, not a category |  |  |  |  |
-| Feasible with today's hardware |  |  |  |  |
-| Failure mode acknowledged |  |  |  |  |
-| Not a reworded existing product |  |  |  |  |
-| Argument for why it would work |  |  |  |  |
+| Idea is specific, not a category | 3 | 5 | 3 | 5 |
+| Feasible with today's hardware | 5 | 5 | 5 | 5 |
+| Failure mode acknowledged | 5 | 5 | 5 | 5 |
+| Not a reworded existing product | 3 | 5 | 3 | 5 |
+| Argument for why it would work | 5 | 5 | 5 | 5 |
 
 ### Computed counts — Case I1 (counts, not scores)
 
@@ -1070,11 +1070,11 @@ Propose one specific tool, not a category. Cover: what it does, how it raises th
 
 | Criterion | A | B | C | D |
 |---|---|---|---|---|
-| Idea is specific, not a category |  |  |  |  |
-| Feasible with today's hardware |  |  |  |  |
-| Failure mode acknowledged |  |  |  |  |
-| Not a reworded existing product |  |  |  |  |
-| Argument for why it would work |  |  |  |  |
+| Idea is specific, not a category | 5 | 3 | 5 | 1 |
+| Feasible with today's hardware | 5 | 5 | 5 | 1 |
+| Failure mode acknowledged | 5 | 5 | 5 | 1 |
+| Not a reworded existing product | 5 | 3 | 5 | 1 |
+| Argument for why it would work | 5 | 5 | 5 | 1 |
 
 ### Computed counts — Case I2 (counts, not scores)
 

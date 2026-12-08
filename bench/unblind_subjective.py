@@ -494,6 +494,15 @@ def build_report(bundle, packet, key, scores, packet_path, key_path, results_dir
       "difference from case selection.")
     A("- One human judged every answer. No inter-rater agreement can be reported, "
       "and one judge's preference for a register is part of the result.")
+    values = [v for crits in scores.values() for per in crits.values() for v in per.values()]
+    if values:
+        counts = {v: values.count(v) for v in sorted(set(values))}
+        top = max(counts)
+        A("- The judge used " + ", ".join(f"{v} ({counts[v]} cells)" for v in counts)
+          + ", and no other value. "
+          + f"{counts.get(top, 0)} of {len(values)} cells are {top}, so the ordering "
+          + "rests on the cells that are not. The distribution is reported because "
+          + "a compressed scale separates less than a spread one.")
     A("- One answer per model per case, `temperature: 0`. Run-to-run variance is "
       "not measured here.")
     A("- All models run as low-bit local quantizations (IQ2_XXS or Q2) on one "
