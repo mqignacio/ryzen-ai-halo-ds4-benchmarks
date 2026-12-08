@@ -184,11 +184,34 @@ the KV cache to managed memory at that size.
 
 ### Start the server
 
+The server is not always on. Start the model you want before you use it in pi.
+
 ```
-scripts/start-ds4.sh v4-flash
+scripts/start-ds4.sh v4flash-vision
 ```
 
-It runs detached. Loading the model takes a few minutes. Watch it:
+It runs detached and returns at once. The port opens before the model is loaded,
+so a listening port does not mean ready. Wait for `/v1/models` to answer:
+
+```
+until curl -sS --max-time 3 http://127.0.0.1:8000/v1/models >/dev/null 2>&1; do sleep 1; done
+echo ready
+```
+
+Measured load time on this machine, from `start-ds4.sh` to `/v1/models`
+answering:
+
+| Profile | Context it starts at | Load time |
+|---|---|---|
+| `ds41f-q2` | 262,144 | 3 s |
+| `qwen38-q2` | 262,144 | 8 s |
+| `v4flash-vision` | 393,216 | 15 s |
+| `glm53-q2` | 196,608 | 17 s |
+
+Load is fast because most weights are mapped, not copied. The slow part is the
+first long prompt, which prefills at the rates in the next section.
+
+Watch the load, or a failure, with:
 
 ```
 podman logs -f ds4-server
@@ -199,6 +222,23 @@ Only one model can run at a time. Stop the old one first:
 ```
 scripts/stop-ds4.sh
 scripts/start-ds4.sh glm53-q2
+```
+
+Each profile serves specific model ids in pi. Pick the profile for the id you
+want:
+
+| Profile | pi model ids |
+|---|---|
+| `v4flash-vision` | `deepseek-v4-flash` |
+| `glm53-q2` | `glm-5.3-flash`, `glm-5.3-flash-chat`, `glm-5.3-flash-reasoner` |
+| `qwen38-q2` | `qwen3.8-flash-next`, `qwen3.8-flash-next-chat`, `qwen3.8-flash-next-reasoner` |
+| `ds41f-q2` | `deepseek-v4.1-flash` |
+
+A pi model id is only reachable while its own profile is the one running. If pi
+says the model is not available, check which profile is up:
+
+```
+curl -sS http://127.0.0.1:8000/v1/models | python3 -c "import json,sys; print([m['id'] for m in json.load(sys.stdin)['data']])"
 ```
 
 To see the exact command without running it:
