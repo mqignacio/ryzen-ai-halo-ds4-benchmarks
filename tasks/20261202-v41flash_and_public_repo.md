@@ -423,28 +423,33 @@ the useful part for the ds4 author.
 
 ## Stage 4 — public repo
 
-- [ ] `LICENSE`: MIT, with the copyright holder name supplied by the human
-      (do not invent one).
-- [ ] Top-level `README.md`: what this is, **what it is not** (one machine, one
+- [x] `LICENSE`: MIT, with the copyright holder name supplied by the human
+      (do not invent one). Michael Ignacio, year 2026.
+- [x] Top-level `README.md`: what this is, **what it is not** (one machine, one
       judge, low-bit quantizations, not a leaderboard), hardware, how to
       reproduce, results index, licence, and a line saying no credentials are in
       the repo.
-- [ ] Scrub absolute user paths. Known hits: `bench/results/20261201/subjective_key.json`
+- [x] Scrub absolute user paths. Known hits: `bench/results/20261201/subjective_key.json`
       (`results_dir`) and `bench/results/20261130/raw-attempt1-budget2048.jsonl`
       (a traceback inside a model's output). Use a scripted `/home/<user>` →
       `/home/user` substitution, count the replacements, and record the
       substitution in `bench/results/PROVENANCE.md` so the edit is auditable.
-- [ ] Secret scan of the **full history**, not just the tree:
-      `git log -p --all | grep -cE '<patterns>'`, print counts only. The only
-      known hit today is the `~/.pi/agent/auth.json` *path* in
-      `bench/run_objective.py`, which is fine; a key value is not.
-- [ ] Note in the README that `pi/models.ds4.json` contains the placeholder key
+      Done by `scripts/scrub-paths.sh`: 4 replacements in 3 files, including the
+      new `bench/results/20261205/subjective_key.json`.
+- [x] Secret scan of the **full history**, not just the tree:
+      `git log -p --all | grep -cE '<patterns>'`, print counts only. 0 hits for
+      AWS keys, OpenAI-style keys, HF tokens, GitHub tokens and PATs, JWTs,
+      private key blocks, bearer literals, password assignments and API-key
+      assignments. The two `~/.pi/agent/auth.json` hits are the path in
+      `bench/run_objective.py` and this task file describing it.
+- [x] Note in the README that `pi/models.ds4.json` contains the placeholder key
       `dsv4-local`, which is a local dummy, not a credential.
-- [ ] Check the repo name: the folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`
+- [x] Check the repo name: the folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`
       (the human renames it) and the public repo is
       `ryzen-ai-halo-ds4-benchmarks`. Re-run the selftests after the rename — the
-      key files hold an absolute `results_dir` path that goes stale.
-- [ ] Tag `v1.0.0` so published numbers map to a commit.
+      key files hold an absolute `results_dir` path that goes stale. Folder is
+      renamed, selftests re-run and passing, and the path is scrubbed.
+- [x] Tag `v1.0.0` so published numbers map to a commit.
 - [ ] **Then** tell the human to create the empty GitHub repo
       `ryzen-ai-halo-ds4-benchmarks`. Do not ask earlier: an empty remote invites a
       push of a tree that still has absolute paths in it.

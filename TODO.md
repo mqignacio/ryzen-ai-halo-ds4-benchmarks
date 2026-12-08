@@ -418,8 +418,22 @@ with the kyuz0 1017 encoder, so V4.1 vision is measured in the main table instea
 of being attempted from a patched build. A patched runtime cannot improve on a
 measurement that exists, and it would mix runtimes inside one table.
 
-### Stage 22 — public repo — `[not_started]`
+### Stage 22 — public repo — `[in_progress]`
 Local folder becomes `proj-ryzen-ai-halo-ds4-benchmarks`, public repo
 `ryzen-ai-halo-ds4-benchmarks`. MIT licence, top-level README, absolute-path scrub,
 full-history secret scan, `v1.0.0` tag, then the human creates the empty GitHub
 remote and the push happens after that. Single judge, stated as a limitation.
+
+- [x] Folder is `proj-ryzen-ai-halo-ds4-benchmarks`
+- [x] `LICENSE`: MIT, Copyright (c) 2026 Michael Ignacio
+- [x] Top-level `README.md`: what it is, what it is not, hardware, the four models,
+      the results index, how to reproduce, the placeholder-key note, and the line
+      that the repo holds no credentials
+- [x] Absolute-path scrub: 4 replacements in 3 files, 0 remaining, recorded in
+      `bench/results/PROVENANCE.md`
+- [x] Full-history secret scan: 0 hits for every credential pattern, and every long
+      hex run is a commit SHA or a published sha256
+- [x] All four self-tests pass after the scrub
+- [x] `v1.0.0` tagged on the published tree
+- [ ] The human creates the empty GitHub repo, then the remote is added and the
+      branch and tag are pushed
