@@ -352,10 +352,13 @@ case. Not a leaderboard.
 - MTP speculative decoding and DSpark support weights.
 - KV cache disk offload (script supports it via `KV_CACHE=1`, off by default).
 - HuggingFace chat-ui web front end.
-- Qwen4-35B-A3B in the main table. It was published 2026-12-04, after the plan.
-  The human chose to probe it only (2026-12-07): the ds4 GGUF is downloaded and
-  one load is attempted, and it joins the comparison only after a published
-  engine build loads it. See Stage 3c in the task file.
+- Qwen4-35B-A3B in the *v1.0.0* table. It was published 2026-12-04, after the
+  plan. The human chose to probe it only (2026-12-07): the ds4 GGUF is downloaded
+  and one load is attempted, and it joins the comparison only after a published
+  engine build loads it. See Stage 3c in the task file. **Superseded on
+  2026-12-18**: a newer published build exists, so Qwen4 is now Stage 23-28.
+  Qwen4-Max is still out of scope for good: 2.4T parameters, no open weights,
+  API-only.
 
 ## Stages 19-22 — V4.1 Flash, four-model re-run, public repo (planned)
 Plan: `tasks/20261202-v41flash_and_public_repo.md`. Nothing here is started.
@@ -441,3 +444,21 @@ remote and the push happens after that. Single judge, stated as a limitation.
 - [x] Verified from a fresh clone: 90 files, 0 weights, 0 absolute home paths,
       all four self-tests pass, `check_report.py` passes 12 of 12, and the packet
       reads 188/188
+
+## Stages 23-28 — Qwen4 as a fifth column, `v1.1.0` (planned 2026-12-18)
+Plan: `tasks/20261218-qwen4.md`. Human decisions: add-on results directory,
+Qwen4 subjective answers scored in a 47-cell follow-up round, `v1.1.0` tag.
+Qwen4-Max is not a candidate: 2.4T parameters, no open weights, API-only.
+
+### Stage 23 — feasibility gate — `[in_progress]`
+No published build loaded Qwen4 on 2026-12-07. Upstream `antirez/ds4` main now
+ships Qwen4 support, and two newer image tags exist that this machine never
+tried. The gate is a load, not a plan.
+
+- [x] Plan and task file written, human approved D1-A / D2-A / v1.1.0
+- [ ] Image `rocm-10.0_20261214T201344` pulled under its dated name, so the
+      `rocm-10.0` tag behind the published numbers is untouched
+- [ ] Vision-capable GGUF: 66,253,568,128 bytes, SHA-256 `9f4ec1d7…`
+- [ ] Loads, one text completion returns `finish_reason: stop`
+- [ ] One image reads its known digits back, with a no-image control
+- [ ] Context 32768 and 131072 both load and answer
