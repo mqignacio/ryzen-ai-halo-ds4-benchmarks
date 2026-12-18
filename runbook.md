@@ -23,7 +23,7 @@ scripts/pull-model.sh v4-flash
 
 Takes hours on a normal home link. Safe to re-run: it resumes.
 
-There are five model profiles. List them with:
+There are six model profiles. List them with:
 
 ```
 scripts/pull-model.sh --list
@@ -36,6 +36,11 @@ scripts/pull-model.sh --list
 | `ds41f-q2` | 340.60 GiB | DeepSeek V4.1 Flash 1017, needs SSD streaming |
 | `qwen38-q2` | 137.10 GiB | Qwen3.8 Flash Next Q2, only 41.73 GiB resident, has vision |
 | `v4flash-vision` | 80.76 GiB | DeepSeek V4 Flash Vision Exp, has vision |
+
+`qwen4-q4k` (61.70 GiB, Qwen4-35B-A3B) is defined but does not start. Every
+published toolbox image stops with `ds4: unsupported qwen4exp embedding_length
+2048`, because the image builds from a fork branch that predates upstream Qwen4
+support. The evidence chain is in `tasks/20261218-qwen4.md`, Stage 1.
 
 Add `--vision` to a pull, or `VISION=1` to a start, to use a profile's image
 encoder. `qwen38-q2`, `v4flash-vision` and `glm53-q2` ship with one.
