@@ -450,15 +450,29 @@ Plan: `tasks/20261218-qwen4.md`. Human decisions: add-on results directory,
 Qwen4 subjective answers scored in a 47-cell follow-up round, `v1.1.0` tag.
 Qwen4-Max is not a candidate: 2.4T parameters, no open weights, API-only.
 
-### Stage 23 — feasibility gate — `[in_progress]`
+### Stage 23 — feasibility gate — `[blocked]`
 No published build loaded Qwen4 on 2026-12-07. Upstream `antirez/ds4` main now
 ships Qwen4 support, and two newer image tags exist that this machine never
 tried. The gate is a load, not a plan.
 
 - [x] Plan and task file written, human approved D1-A / D2-A / v1.1.0
-- [ ] Image `rocm-10.0_20261214T201344` pulled under its dated name, so the
-      `rocm-10.0` tag behind the published numbers is untouched
-- [ ] Vision-capable GGUF: 66,253,568,128 bytes, SHA-256 `9f4ec1d7…`
-- [ ] Loads, one text completion returns `finish_reason: stop`
+- [x] Image `rocm-10.0_20261214T201344` pulled under its dated name, so the
+      `rocm-10.0` tag behind the published numbers is untouched (ID
+      `29da988d5448`, built 2026-12-14 20:19 UTC)
+- [x] Vision-capable GGUF: 66,253,568,128 bytes, SHA-256 `9f4ec1d7…`, equal to
+      the Hub's LFS id. Made by appending the last 902,822,016 bytes to the old
+      text-only file (the language weights are byte for byte the same)
+- [ ] **Loads — FAILED.** Both images stop with
+      `ds4: unsupported qwen4exp embedding_length 2048`
 - [ ] One image reads its known digits back, with a no-image control
 - [ ] Context 32768 and 131072 both load and answer
+
+Why: the `rocm-10.0` toolbox builds from `kyuz0/ds4` branch `main-gfx1151`,
+whose head is 2026-10-31 and whose `ds4.c` has no `QWEN4_35B` shape at all.
+Upstream `antirez/ds4` added Qwen4-35B on 2026-12-05 (commit `279e37a`). The
+only tag that builds from upstream `main` is `therock-nightly`, last built
+2026-08-01, and `kyuz0/ds4:main` itself stopped at 2026-09-20. So no published
+image can load the file. Full evidence chain is in Stage 1 of the task file.
+
+Waiting on the human: publish the finding only, build the engine here, or wait
+for the toolbox to merge upstream.

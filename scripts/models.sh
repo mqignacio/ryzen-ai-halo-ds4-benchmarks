@@ -18,7 +18,7 @@
 
 # shellcheck shell=bash
 
-MODEL_PROFILES="v4-flash glm53-q2 qwen38-q2 ds41f-q2 v4flash-vision"
+MODEL_PROFILES="v4-flash glm53-q2 qwen38-q2 ds41f-q2 qwen4-q4k v4flash-vision"
 
 # Sets the MODEL_* variables for the named profile. Returns 1 on unknown names.
 #
@@ -97,6 +97,26 @@ load_model_profile() {
       MODEL_VISION_FILE="DeepSeek-V4.1-Flash-1017-vision-BF16.gguf"
       MODEL_VISION_BYTES=970555552
       MODEL_NOTE="DeepSeek V4.1 Flash 1017, IQ2_XXS/Q2_K imatrix, 340.60 GiB. Cannot be resident: 189 GiB of Engram tables are read from disk, so it needs --ssd-streaming. Images work on ROCm through the kyuz0 1017 BF16 encoder; the antirez encoder of the same size is rejected as not matching this checkpoint."
+      ;;
+    qwen4-q4k)
+      MODEL_REPO="antirez/qwen4-35b-a3b-gguf"
+      MODEL_FILE="Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf"
+      # The Hub replaced this file on 2026-12-09: the 65,350,746,112-byte
+      # text-only release plus the BF16 vision encoder appended at the end.
+      # The language weights are byte for byte the same, so the older copy
+      # upgrades by fetching the last 902,822,016 bytes. SHA-256
+      # 9f4ec1d7a5d00d838ff14ba914076367dd5fa9e58bcb502d0b958de1673ba956
+      # equals the Hub's own LFS id.
+      MODEL_BYTES=66253568128
+      # Provisional until a 20261218 context ladder can run. It cannot run yet:
+      # no published image in the toolbox registry loads this file. Both
+      # `rocm-10.0` (built 2026-11-15) and `rocm-10.0_20261214T201344` (built
+      # 2026-12-14) stop with `ds4: unsupported qwen4exp embedding_length 2048`.
+      # They track `kyuz0/ds4:main-gfx1151`, whose head is 2026-10-31 and which
+      # has no Qwen4-35B shape; upstream `antirez/ds4` added it on 2026-12-05.
+      MODEL_CTX=32768
+      MODEL_MTP=1
+      MODEL_NOTE="Qwen4-35B-A3B Q4_K routed experts, BF16 elsewhere, 61.70 GiB on disk but only 23.56 GiB resident. The other 38.15 GiB is a BF16 n-gram table read from disk by default, so keep it on the NVMe. The vision encoder is inside this one GGUF, so no separate --vision file is passed."
       ;;
     v4flash-vision)
       MODEL_REPO="antirez/deepseek-v4-gguf"
