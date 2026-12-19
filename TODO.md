@@ -390,7 +390,7 @@ patched build; it never enters the main table.
       the human**: measure V4.1 vision in the main table, and whether Stage 21 is
       still worth doing
 
-### Stage 20 — four-model re-run — `[in_progress]`
+### Stage 20 — four-model re-run — `[completed]`
 Both benchmarks, one results directory, V4.1 vision cell `n/a` with a reason.
 Subjective packet grows to four positions and 188 score cells.
 
@@ -445,7 +445,7 @@ remote and the push happens after that. Single judge, stated as a limitation.
       all four self-tests pass, `check_report.py` passes 12 of 12, and the packet
       reads 188/188
 
-## Stages 23-28 — Qwen4 as a fifth column, `v1.1.0` (planned 2026-12-18)
+## Stages 23-28 — Qwen4 as a fifth column, `v1.1.0` (started 2026-12-18)
 Plan: `tasks/20261218-qwen4.md`. Human decisions: add-on results directory,
 Qwen4 subjective answers scored in a 47-cell follow-up round, `v1.1.0` tag.
 Qwen4-Max is not a candidate: 2.4T parameters, no open weights, API-only.
@@ -489,3 +489,71 @@ last built 2026-08-01. Full evidence chain in Stage 1 of the task file.
 
 The label this publishes: Qwen4's rows come from a self-built engine, not from
 the shipped image the other four ran on. Every table that mixes them says so.
+
+### Stage 24 — harness for five models — `[completed 2026-12-19]`
+- [x] `bench/capabilities.py`: `qwen4-q4k` in `PROFILES` and `CAPS`, vision True
+      (measured, two cases with matching references and a control that refused
+      to invent one), resident
+- [x] `scripts/models.sh`: `qwen4-q4k` profile, exact bytes, `MODEL_IMAGE`,
+      `MODEL_BUILTIN_VISION`; `profile_image()` is the one definition of which
+      engine a profile runs on
+- [x] `scripts/start-ds4.sh`: image per profile, `IMAGE=` still wins, a missing
+      image fails with the build hint instead of a podman error
+- [x] Every measured row records its `engine`; the objective report has an
+      `Engine` column and an engine note; `check_report.py` checks both
+- [x] Subjective packet grew to five positions, 235 cells. Rejection sampling
+      cannot find that balance with 11 cases over 5 models (0 hits in 100,000),
+      so `assign_positions` builds a balanced rotation and randomises it with
+      swaps that cannot break the balance
+- [x] `bench/selftest_five_models.py`: 33 checks, including a negative test that
+      strips one row's engine while nine keep theirs
+
+### Stage 25 — objective run, `bench/results/20261219` — `[completed 2026-12-19]`
+One engine for every speed row: `ds4-qwen4:selfbuild-20261219`, from upstream
+commit `3ac9b79b`.
+
+- [x] Speed, five models, same engine: Qwen4 42.5 tok/s; V4 Flash 14.8, GLM 11.9,
+      Qwen3.8 16.8, V4.1 5.5. The four older models lose 1.3% to 53.1% against
+      their published numbers, because the shipped fork carries gfx1151 tuning
+      that upstream does not
+- [x] Qwen4 coding: 24/24 runs pass
+- [x] Qwen4 vision: 18/18 runs pass, including `v6_trend`, which both DeepSeek
+      models fail
+- [x] Qwen4 context: usable to 1,048,576 tokens, its own architectural maximum.
+      Planned 72.76 GiB, `USED_GTT` 67,663 MB of 112,640 MB, first answer 6,045 s
+- [x] The top rung has 1 attempt, not 3, and the report says so with the reason:
+      another 100-minute attempt would have run past the 330-minute budget
+- [x] `objective.md` regenerated from 130 rows; `check_report.py` passes 14/14;
+      the 20261205 directory also still passes 14/14
+
+### Stage 26 — subjective round for Qwen4 — `[in_progress]`
+Qwen4's 11 answers are generated and the packet is built with one position:
+47 score cells. The human scores it in a second round.
+
+- [x] Generation: 13 answer rows, 2 re-runs after `finish_reason: length`
+- [x] One case has no answer: `I1` hit the cap twice (28,941 reasoning chars,
+      then 32,768 tokens) and returned no text. The packet marks it as a
+      placeholder instead of hiding it
+- [x] Packet and key: 1 position, 47 cells, `--verify` passes 6/6
+- [ ] The human fills 47 cells in `bench/results/20261219/subjective_packet.md`
+- [ ] `unblind_subjective.py --confirm-scores-complete --write-report`
+
+#### The blind caveat for this round
+
+The same judge scored the other four models on 2026-12-08 and has seen the
+un-blinded report. This round's answers carry no model label, but the judge can
+name the model by elimination. The report says so, and it does not claim
+position-bias control, which a one-model packet cannot measure.
+
+### Stage 27 — documents — `[in_progress]`
+- [x] `README.md`: five models, the new results directory, the two-engine-build
+      section with the per-model speed deltas, the build step in reproduce
+- [x] `runbook.md`: how to build the engine, how `qwen4-q4k` starts, the
+      built-in encoder
+- [x] `tasks/20261218-qwen4.md`: Stage 1 route C, the numbers, the label
+- [ ] Subjective paragraphs in the README once the 47 cells are scored
+
+### Stage 28 — publish `v1.1.0` — `[not_started]`
+- [ ] Path scrub, secret scan, all four self-tests, `check_report.py` on both dirs
+- [ ] Tag `v1.1.0`, push `master` and the tag
+- [ ] Verify from a fresh clone
