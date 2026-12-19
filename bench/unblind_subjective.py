@@ -39,6 +39,7 @@ DISPLAY = {
     "glm53-q2": "GLM 5.3 Flash (Q2)",
     "qwen38-q2": "Qwen3.8 Flash Next (Q2)",
     "ds41f-q2": "DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)",
+    "qwen4-q4k": "Qwen4 35B-A3B (Q4_K routed experts)",
 }
 
 SAMPLE_SIZES = {"writing": 3, "planning": 2, "reasoning": 4, "innovation": 2}
@@ -586,16 +587,26 @@ def selftest():
        json.dumps(stats["writing"]["v4flash-vision"]["criteria"][crit_of["writing"][0]]))
     ok("case mean for a model held at 5 is 5.0",
        abs(stats["writing"]["v4flash-vision"]["case_means"]["W1"] - 5.0) < 1e-9)
-    ramp = {cid: {crit: dict(zip(POSITIONS, (5, 4, 3, 2))) for crit in scores[cid]}
+    # A descending ramp across the positions, so the mean is known from the
+    # ramp itself and does not depend on how many positions exist.
+    ramp_values = tuple(range(len(POSITIONS), 0, -1))
+    ramp = {cid: {crit: dict(zip(POSITIONS, ramp_values)) for crit in scores[cid]}
             for cid in scores}
-    ok("case mean across four positions is 3.5",
-       abs(statistics.mean(ramp["W1"][crit_of["writing"][0]][p] for p in POSITIONS) - 3.5) < 1e-9,
+    ramp_mean = statistics.mean(ramp_values)
+    ok(f"case mean across {len(POSITIONS)} positions is {ramp_mean}",
+       abs(statistics.mean(ramp["W1"][crit_of["writing"][0]][p] for p in POSITIONS) - ramp_mean) < 1e-9,
        str(statistics.mean(ramp["W1"][crit_of["writing"][0]][p] for p in POSITIONS)))
-    ok("the packet asks for 188 score cells", total_score_cells(bundle) == 188,
-       str(total_score_cells(bundle)))
-    ok("a three-position packet is rejected",
+    # 47 cells per model: 11 cases, of which 2 reasoning cases are not human
+    # scored, each worth the criteria count of its dimension.
+    per_model_cells = total_score_cells(bundle) // len(POSITIONS)
+    expected = per_model_cells * len(PROFILES)
+    ok(f"the packet asks for {expected} score cells", total_score_cells(bundle) == expected,
+       f"{total_score_cells(bundle)} cells, {per_model_cells} per model x {len(PROFILES)}")
+    one_short = "| Criterion | " + " | ".join(POSITIONS[:-1]) + " |"
+    ok("a packet with one position too few is rejected",
        any("cells" in p for p in parse_scores(
-           good.replace("| Criterion | A | B | C | D |", "| Criterion | A | B | C |"), bundle)[1]))
+           good.replace("| Criterion | " + " | ".join(POSITIONS) + " |", one_short),
+           bundle)[1]))
     ok("fmt_med_spread shows the range", fmt_med_spread([5, 3, 1]) == "3 (1–5)",
        fmt_med_spread([5, 3, 1]))
     ok("fmt_med_spread trims long floats",

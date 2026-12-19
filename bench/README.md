@@ -22,7 +22,7 @@ here. See `tasks/20261129-benchmark_subjective.md` and the section below.
 | `report_template.md` | the report's prose, with `{{PLACEHOLDER}}` markers |
 | `coding_runner.py` | run one hidden test suite against one solution file |
 | `selfcheck_cases.py` | prove every hidden suite passes a correct solution and fails a wrong one |
-| `selftest_four_models.py` | prove the four-model harness on fixtures, with no model on disk |
+| `selftest_five_models.py` | prove the five-model harness on fixtures, with no model on disk |
 | `make_vision_cases.py` | draw the six test images and write `cases/vision/cases.json` |
 | `cases/coding/<id>/` | `prompt.md` (what the model sees) and `tests.py` (hidden) |
 | `cases/vision/` | the generated PNGs and their known answers |
@@ -32,7 +32,7 @@ here. See `tasks/20261129-benchmark_subjective.md` and the section below.
 ```
 python3 bench/make_vision_cases.py     # images (only needed once)
 python3 bench/selfcheck_cases.py       # prove the hidden tests are sound
-python3 bench/selftest_four_models.py  # prove the four-model harness on fixtures
+python3 bench/selftest_five_models.py  # prove the five-model harness on fixtures
 python3 bench/run_objective.py         # 20-30 h for all four models
 python3 bench/report_objective.py      # rebuild the report
 ```

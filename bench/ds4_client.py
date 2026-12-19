@@ -139,6 +139,19 @@ def container_logs():
     return (res.stdout or "") + (res.stderr or "")
 
 
+def profile_image(profile):
+    """The engine image this profile runs on when IMAGE is not forced.
+
+    Asked of scripts/models.sh, so the value cannot drift from what
+    start-ds4.sh actually runs.
+    """
+    res = _run(["bash", "-c", f'source scripts/models.sh && profile_image {profile}'],
+               timeout=60)
+    if res.returncode != 0:
+        raise RuntimeError(f"cannot resolve the image for {profile}: {res.stderr[-300:]}")
+    return res.stdout.strip()
+
+
 def parse_load_numbers(logs):
     """Pull the load-time numbers out of the server log.
 
@@ -182,12 +195,16 @@ def gpu_mem():
             "total_gtt_mb": grab("TOTAL_GTT")}
 
 
-def start_server(profile, ctx=None, vision=True, extra_env=None, stop_first=True):
+def start_server(profile, ctx=None, vision=True, extra_env=None, stop_first=True,
+                 image=None):
     """Start one profile and block until /v1/models answers.
 
     Returns a dict with the load facts the report needs. Raises RuntimeError
     when the server never becomes ready (that is a result, and the caller logs
     it as one).
+
+    `image` forces a specific engine image. Left as None, start-ds4.sh picks the
+    profile's own image (`MODEL_IMAGE`, else the shipped toolbox).
     """
     if stop_first:
         stop_server()
@@ -195,6 +212,8 @@ def start_server(profile, ctx=None, vision=True, extra_env=None, stop_first=True
         time.sleep(3)
 
     env = {"VISION": "1" if vision else "0"}
+    if image:
+        env["IMAGE"] = image
     if ctx is not None:
         env["CTX"] = str(ctx)
     if extra_env:

@@ -27,8 +27,9 @@ LABEL = {
     "glm53-q2": "GLM 5.3 Flash (Q2)",
     "qwen38-q2": "Qwen3.8 Flash Next (Q2)",
     "ds41f-q2": "DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed)",
+    "qwen4-q4k": "Qwen4 35B-A3B (Q4_K routed experts)",
 }
-ORDER = ["v4flash-vision", "glm53-q2", "qwen38-q2", "ds41f-q2"]
+ORDER = ["v4flash-vision", "glm53-q2", "qwen38-q2", "ds41f-q2", "qwen4-q4k"]
 
 
 # ------------------------------------------------------------------- utilities
@@ -70,6 +71,28 @@ def group(rows, *keys):
         key = tuple(row.get(k) for k in keys)
         out.setdefault(key, []).append(row)
     return out
+
+
+def engine_label(tag):
+    """A short name for an engine image tag: `rocm-10.0`, `selfbuild-20261219`."""
+    if not tag:
+        return "unknown"
+    short = tag.split("/")[-1]
+    return short.split(":")[-1] if ":" in short else short
+
+
+def engines_for(rows, profile):
+    """The distinct engine images this profile's measured rows came from."""
+    seen = []
+    for row in rows:
+        if row.get("model_profile") != profile:
+            continue
+        if (row.get("run") or 0) < 1:
+            continue
+        tag = row.get("engine")
+        if tag and tag not in seen:
+            seen.append(tag)
+    return seen
 
 
 def profile_order(rows):
@@ -315,8 +338,11 @@ def vision_facts(rows):
 
 # ------------------------------------------------------------------- rendering
 
+ENGINE_ROWS = []          # every raw row, set by main before rendering
+
+
 def render_summary(ctx, speed, coding, vision, profiles):
-    headers = ["Model", "Regime", "Usable local ctx", "Decode tok/s (median)",
+    headers = ["Model", "Regime", "Engine", "Usable local ctx", "Decode tok/s (median)",
                "Coding pass rate", "Vision pass rate"]
     rows = []
     for p in profiles:
@@ -328,9 +354,11 @@ def render_summary(ctx, speed, coding, vision, profiles):
                        f"({fmt((vi.get('rate') or 0) * 100, 0, '%')})")
         if not caps.has_vision(p):
             vision_cell = caps.VISION_NA
+        engines = [engine_label(t) for t in engines_for(ENGINE_ROWS, p)] or ["not recorded"]
         rows.append([
             LABEL.get(p, p),
             caps.regime(p),
+            " / ".join(engines),
             fmt(c.get("usable_max"), suffix="") if c.get("usable_max") else "none measured",
             f"{fmt(s.get('decode_median'))} ({fmt(s.get('decode_min'))}–{fmt(s.get('decode_max'))})",
             f"{co.get('passes', 0)}/{co.get('runs', 0)} ({fmt((co.get('rate') or 0) * 100, 0, '%')})",
@@ -359,6 +387,38 @@ def render_regime_note(profiles):
                  "describe this disk as much as the model. Read a streamed row as "
                  "\"what this machine does with this checkpoint\", never as \"how fast "
                  "this checkpoint is\".")
+    return "\n\n".join(lines)
+
+
+def render_engine_note(profiles):
+    """Say which engine image each model ran on, and when they are not the same."""
+    by_engine = {}
+    for p in profiles:
+        for tag in engines_for(ENGINE_ROWS, p):
+            by_engine.setdefault(engine_label(tag), []).append(LABEL.get(p, p))
+    missing = [LABEL.get(p, p) for p in profiles if not engines_for(ENGINE_ROWS, p)]
+    if len(by_engine) <= 1:
+        only = next(iter(by_engine), None)
+        if only is None:
+            return ("**Engine.** No row here records its engine image. These runs predate "
+                    "the `engine` field, so the report cannot name the build; the raw log "
+                    "is the record of what ran.")
+        line = f"**Engine.** Every row here came from one engine image: `{only}`."
+        if missing:
+            line += (" Rows that predate the `engine` field carry no engine: "
+                     + ", ".join(missing) + ".")
+        return line
+    lines = ["**Engine.** These rows did not all come from the same engine image, and "
+             "the `Engine` column says which is which. An engine is the compiled server "
+             "binary, not the model: a newer build can change speed without changing the "
+             "checkpoint."]
+    for engine, models in sorted(by_engine.items()):
+        lines.append(f"- `{engine}`: " + ", ".join(models) + ".")
+    if missing:
+        lines.append("Not recorded (these rows predate the `engine` field): "
+                     + ", ".join(missing) + ".")
+    lines.append("Read a speed difference between two engine builds as a property of "
+                 "that build, not of the model.")
     return "\n\n".join(lines)
 
 
@@ -781,6 +841,10 @@ def main():
     if not profiles:
         sys.exit("raw log is empty")
 
+    # The engine column and the engine note read the image per row.
+    global ENGINE_ROWS
+    ENGINE_ROWS = rows
+
     ctx = context_facts(rows)
     speed = speed_facts(rows)
     coding = coding_facts(rows)
@@ -820,6 +884,7 @@ def main():
         "SUMMARY_TABLE": render_summary(ctx, speed, coding, vision, profiles),
         "SUMMARY_NOTES": summary_notes,
         "REGIME_NOTE": render_regime_note(profiles),
+        "ENGINE_NOTE": render_engine_note(profiles),
         "CONTEXT_TABLE": render_context(ctx, profiles),
         "CONTEXT_DETAIL": render_context_detail(ctx, profiles),
         "CONTEXT_NOTES": ctx_notes,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Objective benchmark driver for the four local models.
+"""Objective benchmark driver for the five local models.
 
 Four dimensions, no human judgement and no model judgement except one free-text
 vision case that the `aiand` API model grades against a written reference.
@@ -51,6 +51,14 @@ import gguf_meta          # noqa: E402
 
 PROFILES = caps.PROFILES
 
+# Which engine produced a row. None means "ask scripts/models.sh per profile".
+ENGINE_OVERRIDE = None
+
+
+def engine_for(profile):
+    """The engine image a row from this profile was measured on."""
+    return ENGINE_OVERRIDE or ds4.profile_image(profile)
+
 # Fixed sampling. The server ignores client sampling knobs while thinking is on
 # (its own docs say so), so `temperature` and `seed` are recorded as sent.
 SEED = 20261130
@@ -78,8 +86,9 @@ def log(msg):
 
 
 def write_row(log_, row, profile):
-    """Every row this script writes carries the regime it was measured under."""
+    """Every row this script writes carries the regime and the engine image."""
     row.setdefault("regime", caps.regime(profile))
+    row.setdefault("engine", engine_for(profile))
     return log_.write(row)
 
 
@@ -544,7 +553,7 @@ def dim_context(profile, model, log_, arch_max, budget_min, runs=3, ladder=None,
 
     def load_and_probe(ctx, runs):
         nonlocal last_pass, first_fail
-        info = ds4.start_server(profile, ctx=ctx, vision=vision)
+        info = ds4.start_server(profile, ctx=ctx, vision=vision, image=ENGINE_OVERRIDE)
         elapsed = time.time() - started
         if not info.get("ready"):
             row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
@@ -673,9 +682,14 @@ def main():
     ap.add_argument("--runs", type=int, default=3, help="runs per cell (default 3)")
     ap.add_argument("--only-cases", default=None,
                     help="comma list of case ids to restrict coding/vision to (harness smoke test)")
+    ap.add_argument("--image", default=None,
+                    help="force one engine image for every profile (default: the image "
+                         "scripts/models.sh gives each profile)")
     ap.add_argument("--ladder", default=None,
                     help="comma list of ctx rungs to override the built-in ladder (smoke test)")
     args = ap.parse_args()
+    global ENGINE_OVERRIDE
+    ENGINE_OVERRIDE = args.image
     only_cases = [c.strip() for c in args.only_cases.split(",")] if args.only_cases else None
     ladder = [int(x) for x in args.ladder.split(",")] if args.ladder else None
 
@@ -699,6 +713,7 @@ def main():
                                         args.streaming_context_budget_min)
         log(f"  regime: {caps.regime(profile)}  vision: "
             f"{'yes' if vision_ok else 'no'}  context budget: {budget_min} min")
+        log(f"  engine: {engine_for(profile)}")
 
         def need(dim):
             if args.force:
@@ -714,6 +729,7 @@ def main():
             todo = [d for d in todo if d != "vision"]
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                         "model_profile": profile, "regime": caps.regime(profile),
+                        "engine": engine_for(profile),
                         "model_id": None, "dimension": "capability",
                         "case_id": "vision", "run": 0,
                         "params": {"vision": False,
@@ -727,7 +743,7 @@ def main():
         info = {}
         if todo:
             log(f"  loading {profile} at its profile default ctx")
-            info = ds4.start_server(profile, ctx=None, vision=vision_ok)
+            info = ds4.start_server(profile, ctx=None, vision=vision_ok, image=ENGINE_OVERRIDE)
             if not info.get("ready"):
                 log(f"  LOAD FAILED: {info.get('failure')} :: {(info.get('log_tail') or '')[-300:]}")
                 ds4.stop_server()
@@ -736,7 +752,7 @@ def main():
             log(f"  model id {model}, advertised ctx {info.get('advertised_ctx')}, "
                 f"load {info.get('load_s')}s, planned {info.get('planned_gib')} GiB")
             log_.write({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_profile": profile,
-                        "regime": caps.regime(profile),
+                        "regime": caps.regime(profile), "engine": engine_for(profile),
                         "model_id": model, "dimension": "load", "case_id": "profile_default",
                         "run": 0, "params": {"requested_ctx": None, "env": info.get("env"),
                                              "regime": caps.regime(profile),
@@ -773,7 +789,7 @@ def main():
         if ctx_needed:
             log("  dimension: context")
             if model is None:
-                info = ds4.start_server(profile, ctx=None, vision=vision_ok)
+                info = ds4.start_server(profile, ctx=None, vision=vision_ok, image=ENGINE_OVERRIDE)
                 if not info.get("ready"):
                     log(f"  LOAD FAILED: {info.get('failure')}")
                     ds4.stop_server()

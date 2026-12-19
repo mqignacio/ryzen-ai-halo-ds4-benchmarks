@@ -17,16 +17,19 @@ tokens per second are not the same measurement. Every report row carries the
 regime for that reason.
 
 `regime` must agree with `MODEL_SSD` in `scripts/models.sh`, which is what the
-server actually does. `bench/selftest_four_models.py` checks that they agree.
+server actually does. `bench/selftest_five_models.py` checks that they agree.
 """
 
-PROFILES = ["v4flash-vision", "glm53-q2", "qwen38-q2", "ds41f-q2"]
+PROFILES = ["v4flash-vision", "glm53-q2", "qwen38-q2", "ds41f-q2", "qwen4-q4k"]
 
 CAPS = {
     "v4flash-vision": {"vision": True,  "streaming": False},
     "glm53-q2":       {"vision": True,  "streaming": False},
     "qwen38-q2":      {"vision": True,  "streaming": False},
     "ds41f-q2":       {"vision": True,  "streaming": True},
+    # Qwen4 carries its image encoder inside the GGUF; measured working on
+    # 2026-12-19 (two cases, references matched, control did not invent a case).
+    "qwen4-q4k":      {"vision": True,  "streaming": False},
 }
 
 # The n/a wording is kept for a profile that has no working image path. No

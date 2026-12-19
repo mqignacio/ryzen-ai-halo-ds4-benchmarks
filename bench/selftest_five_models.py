@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Prove the four-model harness against fixtures, without any model on disk.
+"""Prove the five-model harness against fixtures, without any model on disk.
 
 Stage 2 of `tasks/20261202-v41flash_and_public_repo.md` changes five scripts. A
 change that only compiles is not proven. This script builds a synthetic
-`raw.jsonl` and a synthetic `raw_subjective.jsonl` for the four profiles, runs
+`raw.jsonl` and a synthetic `raw_subjective.jsonl` for the five profiles, runs
 the real command-line entry points against them, and checks the results the task
 file asks for:
 
-  * four model rows, a Regime column, and the `n/a` vision cell with its reason
+  * five model rows, a Regime column, an Engine column, and the `n/a` vision cell
+    with its reason
   * no `0/18` for the model that has no ROCm image path
   * a `n/a` cell is not a measurement and the report says so
-  * four positions in the packet, four score cells per row, 188 cells in total
-  * `unblind_subjective.py --check-only` reads 0/188 on a blank packet and
-    188/188 on a filled one
+  * five positions in the packet, five score columns per case, 235 cells in total,
+    every model two or three times in every position
+  * `unblind_subjective.py --check-only` reads 0/235 on a blank packet and
+    235/235 on a filled one
   * `run_subjective.py --verify` passes its own exit checks
   * `check_report.py` passes every objective exit criterion
   * the capability map agrees with `MODEL_SSD` in `scripts/models.sh`, which is
@@ -21,7 +23,7 @@ file asks for:
 The fixtures are deliberately small. They test the harness, not a model.
 
 Usage:
-    python3 bench/selftest_four_models.py [--keep]
+    python3 bench/selftest_five_models.py [--keep]
 
 Exit code 0 means every check passed.
 """
@@ -60,12 +62,16 @@ CONTEXT_CTX = 8192
 
 # ------------------------------------------------------------------- fixtures
 
+ENGINE_FIXTURE = "fixture-engine:build-1"
+
+
 def row(profile, dimension, case_id, run, **fields):
     """One raw.jsonl row, with the regime the harness must stamp on it."""
     base = {
         "ts": TS,
         "model_profile": profile,
         "regime": caps.regime(profile),
+        "engine": ENGINE_FIXTURE,
         "model_id": f"fixture-{FIXTURE_PROFILES.index(profile)}",
         "dimension": dimension,
         "case_id": case_id,
@@ -275,7 +281,7 @@ def main():
        [p for p in PROFILES if caps.regime(p) == "streaming"] == ["ds41f-q2"],
        json.dumps({p: caps.regime(p) for p in PROFILES}))
 
-    tmp = tempfile.mkdtemp(prefix="four-model-selftest-")
+    tmp = tempfile.mkdtemp(prefix="five-model-selftest-")
     try:
         obj_dir = os.path.join(tmp, "objective")
         sub_dir = os.path.join(tmp, "subjective")
@@ -285,7 +291,7 @@ def main():
         # 1 the objective report
         res = run([sys.executable, "bench/report_objective.py",
                    "--results-dir", obj_dir])
-        ok("report_objective.py runs on a four-model fixture", res.returncode == 0,
+        ok("report_objective.py runs on a five-model fixture", res.returncode == 0,
            (res.stderr or res.stdout)[-400:])
         report_path = os.path.join(obj_dir, "objective.md")
         report = open(report_path, encoding="utf-8").read() if os.path.exists(report_path) else ""
@@ -297,6 +303,11 @@ def main():
            f"{len(model_rows)} rows, expected {len(FIXTURE_PROFILES)}")
         ok("summary table has a Regime column", "| Model | Regime |" in summary,
            summary.split("\n")[0][:120] if summary else "no summary")
+        ok("summary table has an Engine column naming the build",
+           "| Model | Regime | Engine |" in summary and "build-1" in summary,
+           summary.split("\n")[0][:140] if summary else "no summary")
+        ok("the report states which engine produced the rows", "**Engine.**" in report,
+           "engine note present" if "**Engine.**" in report else "engine note missing")
         ok("the streamed model is labelled streaming in its row",
            any("streaming" in ln for ln in model_rows),
            [ln[:60] for ln in model_rows if "streaming" in ln][:1])
@@ -331,26 +342,34 @@ def main():
            res.returncode == 0, (res.stdout or res.stderr).strip().split("\n")[-1])
 
         # 2b the checker must go red when a requirement is broken, or it is not
-        # testing anything. Remove the vision controls and the regime field.
+        # testing anything. Remove the vision controls and the regime field, and
+        # strip the engine from one row only: a run that records the engine on
+        # nine rows must not be allowed to leave the tenth blank.
         broken = [dict(r) for r in objective_rows()
                   if not str(r.get("case_id")).endswith("_control")]
         for r in broken:
             r.pop("regime", None)
+        for r in broken:
+            if r.get("dimension") == "coding" and r.get("run") == 1:
+                r.pop("engine", None)
+                break
         bad_dir = os.path.join(tmp, "objective-broken")
         write_objective_fixture(bad_dir, broken)
         res = run([sys.executable, "bench/report_objective.py", "--results-dir", bad_dir])
         res = run([sys.executable, "bench/check_report.py", "--results-dir", bad_dir])
         failed_names = [ln for ln in (res.stdout or "").split("\n") if ln.startswith("FAIL")]
-        ok("check_report.py goes red when the controls and the regime are missing",
+        ok("check_report.py goes red when the controls, the regime or one engine is missing",
            res.returncode != 0
            and any("control" in ln for ln in failed_names)
-           and any("regime" in ln for ln in failed_names),
-           f"exit {res.returncode}, {len(failed_names)} failing check(s)")
+           and any("regime" in ln for ln in failed_names)
+           and any("engine" in ln for ln in failed_names),
+           f"exit {res.returncode}, {len(failed_names)} failing check(s): "
+           + "; ".join(ln[6:70] for ln in failed_names))
 
-        # 3 the subjective packet: four positions, 188 cells
+        # 3 the subjective packet: five positions, 235 cells
         res = run([sys.executable, "bench/run_subjective.py", "--results-dir", sub_dir,
                    "--packet-only"])
-        ok("run_subjective.py --packet-only builds a four-model packet", res.returncode == 0,
+        ok("run_subjective.py --packet-only builds a five-model packet", res.returncode == 0,
            (res.stderr or res.stdout)[-400:])
         packet_path = os.path.join(sub_dir, "subjective_packet.md")
         packet = open(packet_path, encoding="utf-8").read()
@@ -361,10 +380,10 @@ def main():
                     for c in bundle["cases"]]
         ok("every case carries one answer per position",
            all(n == len(subj.POSITIONS) for n in per_case), json.dumps(per_case))
-        ok("score table header has four columns",
-           "| Criterion | " + " | ".join(subj.POSITIONS) + " |" in packet,
-           "header found" if "| Criterion | A | B | C | D |" in packet else "header missing")
-        ok("packet says four answers", "four answers" in packet)
+        header = "| Criterion | " + " | ".join(subj.POSITIONS) + " |"
+        ok(f"score table header has {len(subj.POSITIONS)} columns",
+           header in packet, "header found" if header in packet else "header missing")
+        ok(f"packet says {len(subj.POSITIONS)} answers", f"{len(subj.POSITIONS)} answers" in packet)
         ok("packet names no model", not re.search(
             r"deepseek|qwen|glm|ds41f|v4\.1|fixture-\d", packet, re.I))
         positions = key["positions"]
@@ -373,7 +392,12 @@ def main():
                    for pos in subj.POSITIONS) >= subj.MIN_PER_POSITION
                for p in PROFILES),
            json.dumps(key["position_counts"]))
-        expected_cells = 188
+        # recomputed from the cases, never typed: 11 cases, 2 of them not human
+        # scored, each worth its dimension's criteria count, times the positions.
+        crit_of = {d["id"]: d["criteria"] for d in bundle["dimensions"]}
+        per_model = sum(len(crit_of[c["dimension"]]) for c in bundle["cases"]
+                        if c.get("human_scored"))
+        expected_cells = per_model * len(PROFILES)
         ok(f"the packet asks for {expected_cells} score cells",
            unblind.total_score_cells(bundle) == expected_cells,
            str(unblind.total_score_cells(bundle)))
@@ -381,7 +405,7 @@ def main():
         # 4 blank packet is refused, filled packet is accepted
         res = run([sys.executable, "bench/unblind_subjective.py", "--results-dir", sub_dir,
                    "--check-only"])
-        ok("a blank packet reports 0/188 and is refused",
+        ok(f"a blank packet reports 0/{expected_cells} and is refused",
            f"0/{expected_cells}" in res.stdout and res.returncode == 2,
            res.stdout.strip().split("\n")[0])
         filled = fill_packet(packet_path)
@@ -389,7 +413,7 @@ def main():
            f"{filled} cells filled")
         res = run([sys.executable, "bench/unblind_subjective.py", "--results-dir", sub_dir,
                    "--check-only"])
-        ok("a filled packet reports 188/188 and is accepted",
+        ok(f"a filled packet reports {expected_cells}/{expected_cells} and is accepted",
            f"{expected_cells}/{expected_cells}" in res.stdout and res.returncode == 0,
            res.stdout.strip().split("\n")[0])
 
@@ -398,13 +422,13 @@ def main():
                    "--verify"])
         ok("run_subjective.py --verify passes every check", res.returncode == 0,
            res.stdout.strip().split("\n")[-1])
-        ok("verify checks the four-position balance, not three",
+        ok(f"verify checks the {len(subj.POSITIONS)}-position balance",
            "at least 2 times" in res.stdout, "balance check names the new minimum")
 
-        # 6 the un-blinded report renders four models
+        # 6 the un-blinded report renders five models
         res = run([sys.executable, "bench/unblind_subjective.py", "--results-dir", sub_dir,
                    "--confirm-scores-complete"])
-        ok("unblind_subjective.py un-blinds a four-model packet", res.returncode == 0,
+        ok(f"unblind_subjective.py un-blinds a {len(PROFILES)}-model packet", res.returncode == 0,
            (res.stderr or "")[-300:])
         for p in PROFILES:
             ok(f"the report names {p}", unblind.DISPLAY[p] in res.stdout, unblind.DISPLAY[p])

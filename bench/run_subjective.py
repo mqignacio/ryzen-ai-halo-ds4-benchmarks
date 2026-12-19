@@ -37,8 +37,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CASES_PATH = os.path.join(HERE, "cases", "subjective", "cases.json")
 
 PROFILES = caps.PROFILES
-POSITIONS = ("A", "B", "C", "D")
-MIN_PER_POSITION = 2          # 11 cases, 4 models: 2 is the most that can be guaranteed
+POSITIONS = ("A", "B", "C", "D", "E")
+MIN_PER_POSITION = 2          # 11 cases over 5 models: each model appears 2 or 3
+                              # times per position, so 2 is the most that can be
+                              # guaranteed; 235 score cells in total (47 per model)
 SHUFFLE_SEED = 20261201
 SAMPLING_SEED = 20261201
 TEMPERATURE = 0
@@ -422,22 +424,53 @@ def score_checkable(case, text):
 # ---------------------------------------------------------------- assignment
 
 def assign_positions(case_ids, profiles, seed=SHUFFLE_SEED, min_each=MIN_PER_POSITION):
-    """Random order per case, constrained so no model owns a position.
+    """A random order per case, constrained so no model owns a position.
 
-    Rejection sampling over a seeded RNG: still random, but the balance rule is
-    a hard constraint. The seed that worked is returned so the shuffle can be
-    reproduced.
+    Rejection sampling over per-case permutations cannot find this: with 11
+    cases and 5 models every position must hold each model two or three times,
+    which is a fraction of about one sample in three thousand, and the five
+    positions must all be balanced at once. It did not find one in 100,000
+    tries. So this builds a balanced design directly, then randomises it with
+    moves that cannot break the balance:
+
+      1. start from a rotation, so position j holds model (i+j) mod n in case i;
+         every model then sits in every position two or three times
+      2. repeatedly swap two positions inside one case, which keeps every case
+         a permutation, and keep the swap only when all counts stay >= min_each
+
+    The result is deterministic for a given seed, so the packet can be rebuilt.
     """
-    for offset in range(5000):
-        rng = random.Random(seed + offset)
-        assign = {cid: rng.sample(profiles, len(profiles)) for cid in case_ids}
-        counts = {p: [0] * len(profiles) for p in profiles}
-        for cid in case_ids:
-            for pos, p in enumerate(assign[cid]):
-                counts[p][pos] += 1
-        if all(min(counts[p]) >= min_each for p in profiles):
-            return assign, seed + offset, counts
-    raise SystemExit("could not satisfy the position-balance constraint")
+    n = len(profiles)
+    rng = random.Random(seed)
+    order = list(profiles)
+    rng.shuffle(order)
+    ids = list(case_ids)
+    assign = {cid: [order[(i + j) % n] for j in range(n)] for i, cid in enumerate(ids)}
+
+    counts = {p: [0] * n for p in profiles}
+    for cid in ids:
+        for pos, p in enumerate(assign[cid]):
+            counts[p][pos] += 1
+
+    for _ in range(8000):
+        cid = rng.choice(ids)
+        a, b = rng.sample(range(n), 2)
+        ma, mb = assign[cid][a], assign[cid][b]
+        if ma == mb:
+            continue
+        # the move: this case swaps positions a and b
+        if (counts[ma][a] - 1 < min_each or counts[mb][a] + 1 < min_each or
+                counts[ma][b] + 1 < min_each or counts[mb][b] - 1 < min_each):
+            continue
+        counts[ma][a] -= 1
+        counts[mb][a] += 1
+        counts[ma][b] += 1
+        counts[mb][b] -= 1
+        assign[cid][a], assign[cid][b] = mb, ma
+
+    if not all(min(counts[p]) >= min_each for p in profiles):
+        raise SystemExit("could not satisfy the position-balance constraint")
+    return assign, seed, counts
 
 
 # ------------------------------------------------------------- packet builder
@@ -541,9 +574,9 @@ INSTRUCTIONS = """# Blind scoring packet — subjective dimensions
 
 **Read this before anything else.**
 
-This packet holds 11 cases. Each case has a brief and four answers, labelled
-`A` to `D`. The labels were shuffled per case, so the same letter is not the
-same model twice.
+This packet holds {n_cases} cases. Each case has a brief and {n_answers} answers,
+labelled `{first}` to `{last}`. The labels were shuffled per case, so the same
+letter is not the same model twice.
 
 How to score:
 
@@ -584,7 +617,8 @@ judge. This is not a leaderboard.
 
 
 def render_packet(bundle, cases, dims, answer_text, assists):
-    out = [INSTRUCTIONS]
+    out = [INSTRUCTIONS.format(n_cases=len(cases), n_answers=len(POSITIONS),
+                              first=POSITIONS[0], last=POSITIONS[-1])]
     for dim in dims:
         dim_cases = [c for c in cases if c["dimension"] == dim["id"]]
         if not dim_cases:
@@ -794,7 +828,7 @@ def _answer_block(packet, case_id, pos):
     # Stop only at the packet's own headings: an answer may contain its own
     # `### Something` headings, so a bare `### ` lookahead would truncate it.
     m = re.search(rf"^### Answer {pos}\n(.*?)"
-                  r"(?=^### Answer [A-D]$|^### Your scores|^### Computed counts|\Z)",
+                  r"(?=^### Answer [A-E]$|^### Your scores|^### Computed counts|\Z)",
                   section, re.M | re.S)
     return m.group(1).strip() if m else ""
 
@@ -922,7 +956,7 @@ not PagedAttention with a new name because the split precision is per layer."""
     ok("position assignment is not identity-ordered",
        any(assign[cid] != PROFILES for cid in assign))
 
-    # the packet really has one answer per position, and four score columns
+    # the packet really has one answer per position, and one score column each
     bundle = load_cases()
     cases = bundle["cases"]
     answer_text = {(c["id"], p): f"answer {c['id']} {p}" for c in cases for p in POSITIONS}
@@ -934,9 +968,9 @@ not PagedAttention with a new name because the split precision is per layer."""
        f"{len(cases)} cases x {len(POSITIONS)} positions")
     ok("packet score table has one column per position",
        "| Criterion | " + " | ".join(POSITIONS) + " |" in packet)
-    ok("packet says four answers, not three",
-       "four answers" in packet and "three answers" not in packet)
-    ok("packet has no model identity with four positions",
+    ok(f"packet says {len(POSITIONS)} answers",
+       f"{len(POSITIONS)} answers" in packet)
+    ok(f"packet has no model identity with {len(POSITIONS)} positions",
        not re.search(r"deepseek|qwen|glm|ds41f|v4\.1", packet, re.I))
     ok("sanitise removes a V4.1 identity",
        not re.search(r"v4\.1|4\.1 flash|deepseek",

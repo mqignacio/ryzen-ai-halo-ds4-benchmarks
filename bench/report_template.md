@@ -30,6 +30,8 @@ python3 bench/report_objective.py           # regenerate this report from raw.js
 
 {{REGIME_NOTE}}
 
+{{ENGINE_NOTE}}
+
 {{SUMMARY_NOTES}}
 
 ## Dimension 1 — maximum usable context

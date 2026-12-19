@@ -158,3 +158,12 @@ list_model_profiles() {
       "$MODEL_FILE"
   done
 }
+
+# The engine image a profile runs on, unless IMAGE says otherwise.
+# One definition, so start-ds4.sh and the benchmark cannot disagree about which
+# engine produced a number.
+DEFAULT_IMAGE="docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0"
+profile_image() {
+  load_model_profile "${1:?profile}" || return 1
+  printf '%s\n' "${MODEL_IMAGE:-$DEFAULT_IMAGE}"
+}

@@ -86,6 +86,29 @@ def main():
           "not the same measurement" in report,
           "regime note present" if "not the same measurement" in report else "regime note missing")
 
+    # 1d every measured row records the engine image that produced it, and the
+    # summary table names it. Without this a speed row cannot be attributed to a
+    # build, and a self-built engine would be indistinguishable from a shipped one.
+    no_engine = [r for r in rows if (r.get("run") or 0) >= 1
+                  and r.get("dimension") in ("speed", "coding", "vision", "context")
+                  and not r.get("engine") and r.get("verdict") != "skipped_budget"]
+    # A run that predates the field cannot record it. That is tolerated only when
+    # *no* measured row has one, and only when the report says so; a run that
+    # records the engine on some rows must record it on all of them.
+    measured = [r for r in rows if (r.get("run") or 0) >= 1
+                and r.get("dimension") in ("speed", "coding", "vision", "context")
+                and r.get("verdict") != "skipped_budget"]
+    acknowledged = (not any(r.get("engine") for r in measured)) and "not recorded" in report
+    check("every measured row records its engine image, or the report says it cannot",
+          not no_engine or acknowledged,
+          f"{len(rows)} rows, {len(no_engine)} without an engine, "
+          f"report acknowledges: {acknowledged}")
+    check("the summary table carries an Engine column and the report names the engine",
+          "| Model | Regime | Engine |" in report and "**Engine.**" in report,
+          "Engine column and engine note present"
+          if "| Model | Regime | Engine |" in report and "**Engine.**" in report
+          else "Engine column or engine note missing")
+
     # 2 context reports loading and passing separately, and records achieved tokens
     needle = [r for r in rows if r.get("dimension") == "context"
               and str(r.get("case_id", "")).startswith("needle_") and (r.get("run") or 0) >= 1]

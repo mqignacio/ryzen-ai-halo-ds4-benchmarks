@@ -32,7 +32,7 @@ fi
 PROFILE="$1"
 load_model_profile "$PROFILE"
 
-IMAGE="${IMAGE:-${MODEL_IMAGE:-docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0}}"
+IMAGE="${IMAGE:-$(profile_image "$PROFILE")}"
 CONTAINER="${CONTAINER:-ds4-server}"
 MODELS_DIR="${MODELS_DIR:-$HOME/ds4}"
 PORT="${PORT:-8000}"

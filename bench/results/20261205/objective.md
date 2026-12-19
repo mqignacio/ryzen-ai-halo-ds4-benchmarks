@@ -6,7 +6,7 @@ the script and regenerate.
 
 | | |
 |---|---|
-| Generated | 2026-12-08T23:22:43+08:00 |
+| Generated | 2026-12-19T21:32:12+08:00 |
 | Machine | AMD Ryzen AI MAX+ 395 (Strix Halo, `gfx1151`), 125.12 GiB RAM, 110 GiB GPU shared pool, ROCm 10.0.0 |
 | Raw log | `bench/results/20261205/raw.jsonl` |
 | Raw rows | 386 |
@@ -26,12 +26,12 @@ python3 bench/report_objective.py           # regenerate this report from raw.js
 
 ## Summary
 
-| Model | Regime | Usable local ctx | Decode tok/s (median) | Coding pass rate | Vision pass rate |
-|---|---|---|---|---|---|
-| DeepSeek V4 Flash Vision Exp (IQ2_XXS) | resident | 393,216 | 15.0 (15.0–15.0) | 21/24 (88%) | 15/18 (83%) |
-| GLM 5.3 Flash (Q2) | resident | 196,608 | 15.6 (15.5–15.6) | 24/24 (100%) | 18/18 (100%) |
-| Qwen3.8 Flash Next (Q2) | resident | 262,144 | 35.9 (32.6–36.0) | 18/24 (75%) | 18/18 (100%) |
-| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | streaming | 262,144 | 11.0 (9.7–11.0) | 21/24 (88%) | 15/18 (83%) |
+| Model | Regime | Engine | Usable local ctx | Decode tok/s (median) | Coding pass rate | Vision pass rate |
+|---|---|---|---|---|---|---|
+| DeepSeek V4 Flash Vision Exp (IQ2_XXS) | resident | not recorded | 393,216 | 15.0 (15.0–15.0) | 21/24 (88%) | 15/18 (83%) |
+| GLM 5.3 Flash (Q2) | resident | not recorded | 196,608 | 15.6 (15.5–15.6) | 24/24 (100%) | 18/18 (100%) |
+| Qwen3.8 Flash Next (Q2) | resident | not recorded | 262,144 | 35.9 (32.6–36.0) | 18/24 (75%) | 18/18 (100%) |
+| DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed) | streaming | not recorded | 262,144 | 11.0 (9.7–11.0) | 21/24 (88%) | 15/18 (83%) |
 
 **A streamed number and a resident number are not the same measurement.** The `Regime` column says which is which.
 
@@ -40,6 +40,8 @@ Resident (the whole model sits in GPU memory): DeepSeek V4 Flash Vision Exp (IQ2
 Streamed (`--ssd-streaming`, part of the weights are read from the disk during prefill and decode): DeepSeek V4.1 Flash 1017 (IQ2_XXS/Q2_K, streamed).
 
 A streamed decode waits on disk reads, so its tokens per second describe this disk as much as the model. Read a streamed row as "what this machine does with this checkpoint", never as "how fast this checkpoint is".
+
+**Engine.** No row here records its engine image. These runs predate the `engine` field, so the report cannot name the build; the raw log is the record of what ran.
 
 The summary above is the whole objective picture: context, speed, coding and vision, for 4 models, on one machine. Subjective quality is not in it.
 
