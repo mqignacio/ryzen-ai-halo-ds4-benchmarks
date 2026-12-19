@@ -53,7 +53,7 @@ echo "Profile: $PROFILE"
 echo "  $MODEL_NOTE"
 echo
 
-if [[ "$VISION" == "1" && -z "$MODEL_VISION_FILE" ]]; then
+if [[ "$VISION" == "1" && -z "$MODEL_VISION_FILE" && "$MODEL_BUILTIN_VISION" != "1" ]]; then
   echo "ERROR: profile '$PROFILE' has no vision encoder. Set VISION=0 or pick another profile." >&2
   exit 1
 fi
@@ -69,7 +69,7 @@ if [[ ! -f "$MODELS_DIR/$MODEL_FILE" ]]; then
   fi
 fi
 
-if [[ "$VISION" == "1" && ! -f "$MODELS_DIR/$MODEL_VISION_FILE" ]]; then
+if [[ "$VISION" == "1" && -n "$MODEL_VISION_FILE" && ! -f "$MODELS_DIR/$MODEL_VISION_FILE" ]]; then
   if [[ "$DRY_RUN" == "1" ]]; then
     echo "WARN: vision encoder not downloaded yet: $MODELS_DIR/$MODEL_VISION_FILE"
     echo
@@ -154,7 +154,7 @@ if [[ -n "$PREFILL_CHUNK" ]]; then
   ARGS+=(--prefill-chunk "$PREFILL_CHUNK")
 fi
 
-if [[ "$VISION" == "1" ]]; then
+if [[ "$VISION" == "1" && -n "$MODEL_VISION_FILE" ]]; then
   ARGS+=(--vision "/models/$MODEL_VISION_FILE")
 fi
 
@@ -169,7 +169,15 @@ echo "  port    : 127.0.0.1:$PORT"
 echo "  stream  : $([[ "$SSD_STREAMING" == "1" ]] && echo "ssd streaming${SSD_EXPERTS:+ (experts $SSD_EXPERTS)}" || echo "resident")"
 echo "  mtp     : $([[ "$MTP" == "1" ]] && echo "on" || echo "off")"
 echo "  prefill : ${PREFILL_CHUNK:-server default}"
-echo "  vision  : $([[ "$VISION" == "1" ]] && echo "on ($MODEL_VISION_FILE)" || echo "off")"
+if [[ "$VISION" == "1" ]]; then
+  if [[ -n "$MODEL_VISION_FILE" ]]; then
+    echo "  vision  : on ($MODEL_VISION_FILE)"
+  else
+    echo "  vision  : on (built into the model file)"
+  fi
+else
+  echo "  vision  : off"
+fi
 echo "  kv disk : $([[ "$KV_CACHE" == "1" ]] && echo "on at $KV_DIR (${KV_MB} MB)" || echo "off")"
 echo
 

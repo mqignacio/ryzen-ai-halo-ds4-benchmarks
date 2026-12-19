@@ -52,12 +52,13 @@ import gguf_meta          # noqa: E402
 PROFILES = caps.PROFILES
 
 # Which engine produced a row. None means "ask scripts/models.sh per profile".
+# The value lives in ds4_client, because that is where most rows are written.
 ENGINE_OVERRIDE = None
 
 
 def engine_for(profile):
     """The engine image a row from this profile was measured on."""
-    return ENGINE_OVERRIDE or ds4.profile_image(profile)
+    return ds4.engine_for(profile)
 
 # Fixed sampling. The server ignores client sampling knobs while thinking is on
 # (its own docs say so), so `temperature` and `seed` are recorded as sent.
@@ -690,6 +691,7 @@ def main():
     args = ap.parse_args()
     global ENGINE_OVERRIDE
     ENGINE_OVERRIDE = args.image
+    ds4.ENGINE_OVERRIDE = args.image
     only_cases = [c.strip() for c in args.only_cases.split(",")] if args.only_cases else None
     ladder = [int(x) for x in args.ladder.split(",")] if args.ladder else None
 

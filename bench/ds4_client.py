@@ -139,17 +139,31 @@ def container_logs():
     return (res.stdout or "") + (res.stderr or "")
 
 
+_IMAGE_CACHE = {}
+
+# Set by the caller when every profile must run on one engine image.
+ENGINE_OVERRIDE = None
+
+
 def profile_image(profile):
     """The engine image this profile runs on when IMAGE is not forced.
 
     Asked of scripts/models.sh, so the value cannot drift from what
     start-ds4.sh actually runs.
     """
+    if profile in _IMAGE_CACHE:
+        return _IMAGE_CACHE[profile]
     res = _run(["bash", "-c", f'source scripts/models.sh && profile_image {profile}'],
                timeout=60)
     if res.returncode != 0:
         raise RuntimeError(f"cannot resolve the image for {profile}: {res.stderr[-300:]}")
-    return res.stdout.strip()
+    _IMAGE_CACHE[profile] = res.stdout.strip()
+    return _IMAGE_CACHE[profile]
+
+
+def engine_for(profile):
+    """The engine image a row from this profile must record."""
+    return ENGINE_OVERRIDE or profile_image(profile)
 
 
 def parse_load_numbers(logs):
@@ -293,6 +307,7 @@ def chat(model, messages, max_tokens=256, thinking=True, temperature=0, seed=202
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "model_profile": profile,
         "regime": _regime(profile),
+        "engine": engine_for(profile),
         "model_id": model,
         "dimension": dimension,
         "case_id": case_id,

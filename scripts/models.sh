@@ -29,6 +29,8 @@ MODEL_PROFILES="v4-flash glm53-q2 qwen38-q2 ds41f-q2 qwen4-q4k v4flash-vision"
 # MODEL_PREFILL_CHUNK                 --prefill-chunk, empty means server default
 # MODEL_VISION_FILE MODEL_VISION_REPO MODEL_VISION_BYTES
 #                                     matching vision encoder, empty if none
+# MODEL_BUILTIN_VISION                1 when the image encoder lives inside the
+#                                     main GGUF, so VISION=1 needs no extra file
 # MODEL_IMAGE                         engine image, empty means the shipped
 #                                     toolbox. Set when no published image can
 #                                     run this model; start-ds4.sh still lets
@@ -47,6 +49,7 @@ load_model_profile() {
   MODEL_VISION_FILE=""
   MODEL_VISION_REPO=""
   MODEL_VISION_BYTES=""
+  MODEL_BUILTIN_VISION=0
   MODEL_IMAGE=""
   MODEL_NOTE=""
 
@@ -127,6 +130,9 @@ load_model_profile() {
       # No shipped image loads this file: build one from upstream with
       # scripts/build-ds4-main.sh, which tags both a dated tag and this alias.
       MODEL_IMAGE="ds4-qwen4:selfbuild"
+      # The BF16 image encoder is appended inside the main GGUF, so there is no
+      # separate --vision file to pass; the server loads it at startup.
+      MODEL_BUILTIN_VISION=1
       MODEL_NOTE="Qwen4-35B-A3B Q4_K routed experts, BF16 elsewhere, 61.70 GiB on disk but only 23.56 GiB resident. The other 38.15 GiB is a BF16 n-gram table read from disk by default, so keep it on the NVMe. The vision encoder is inside this one GGUF, so no separate --vision file is passed."
       ;;
     v4flash-vision)
