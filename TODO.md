@@ -450,10 +450,11 @@ Plan: `tasks/20261218-qwen4.md`. Human decisions: add-on results directory,
 Qwen4 subjective answers scored in a 47-cell follow-up round, `v1.1.0` tag.
 Qwen4-Max is not a candidate: 2.4T parameters, no open weights, API-only.
 
-### Stage 23 — feasibility gate — `[blocked]`
+### Stage 23 — feasibility gate — `[completed 2026-12-19]`
 No published build loaded Qwen4 on 2026-12-07. Upstream `antirez/ds4` main now
 ships Qwen4 support, and two newer image tags exist that this machine never
-tried. The gate is a load, not a plan.
+tried. The gate is a load, not a plan. **Result: no published image loads it, so
+the engine was built from upstream source (route C, approved by the human).**
 
 - [x] Plan and task file written, human approved D1-A / D2-A / v1.1.0
 - [x] Image `rocm-10.0_20261214T201344` pulled under its dated name, so the
@@ -462,17 +463,29 @@ tried. The gate is a load, not a plan.
 - [x] Vision-capable GGUF: 66,253,568,128 bytes, SHA-256 `9f4ec1d7…`, equal to
       the Hub's LFS id. Made by appending the last 902,822,016 bytes to the old
       text-only file (the language weights are byte for byte the same)
-- [ ] **Loads — FAILED.** Both images stop with
+- [x] No published image loads it: both builds stop with
       `ds4: unsupported qwen4exp embedding_length 2048`
-- [ ] One image reads its known digits back, with a no-image control
-- [ ] Context 32768 and 131072 both load and answer
+- [x] **Route C: built the engine from `antirez/ds4` main.**
+      `scripts/build-ds4-main.sh` runs the toolbox's own Dockerfile with the
+      upstream source; 10 min 35 s; image `ds4-qwen4:selfbuild-20261219`,
+      ID `35b8200889dc`, source commit `3ac9b79b`. The script's rebuild produced
+      the same image ID, so the recipe is reproducible
+- [x] Loads: resident 22.70 GiB in 4.15 s, embedded vision encoder 0.84 GiB,
+      n-gram table 38.15 GiB read from disk
+- [x] `/v1/models`: `qwen4-35b-a3b`, `-chat`, `-reasoner`, all advertising
+      `input_modalities: [text, image]`
+- [x] Text completion returns `finish_reason: stop`
+- [x] Two image cases pass with matching references (`68`, `KESTREL`), and the
+      no-image control refuses to invent an answer
+- [x] Context 32,768 / 131,072 / **1,048,576** all load; 1M planned 72.76 GiB
+      with `USED_GTT` 67,626 MB of 112,640 MB
+- [x] Decode 34.0 / 37.5 / 37.3 tok/s on three runs, median 37.3
 
-Why: the `rocm-10.0` toolbox builds from `kyuz0/ds4` branch `main-gfx1151`,
-whose head is 2026-10-31 and whose `ds4.c` has no `QWEN4_35B` shape at all.
-Upstream `antirez/ds4` added Qwen4-35B on 2026-12-05 (commit `279e37a`). The
-only tag that builds from upstream `main` is `therock-nightly`, last built
-2026-08-01, and `kyuz0/ds4:main` itself stopped at 2026-09-20. So no published
-image can load the file. Full evidence chain is in Stage 1 of the task file.
+Why the published images fail: the `rocm-10.0` toolbox builds from
+`kyuz0/ds4` branch `main-gfx1151`, whose head is 2026-10-31 and whose `ds4.c`
+has no `QWEN4_35B` shape at all. Upstream added it on 2026-12-05 (commit
+`279e37a`). The only tag building from upstream `main` is `therock-nightly`,
+last built 2026-08-01. Full evidence chain in Stage 1 of the task file.
 
-Waiting on the human: publish the finding only, build the engine here, or wait
-for the toolbox to merge upstream.
+The label this publishes: Qwen4's rows come from a self-built engine, not from
+the shipped image the other four ran on. Every table that mixes them says so.

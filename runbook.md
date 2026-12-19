@@ -35,12 +35,27 @@ scripts/pull-model.sh --list
 | `glm53-q2` | 89.88 GiB | GLM 5.3 Flash Q2, runs resident, embedded MTP |
 | `ds41f-q2` | 340.60 GiB | DeepSeek V4.1 Flash 1017, needs SSD streaming |
 | `qwen38-q2` | 137.10 GiB | Qwen3.8 Flash Next Q2, only 41.73 GiB resident, has vision |
+| `qwen4-q4k` | 61.70 GiB | Qwen4-35B-A3B, 22.70 GiB resident, built-in vision, needs a self-built engine |
 | `v4flash-vision` | 80.76 GiB | DeepSeek V4 Flash Vision Exp, has vision |
 
-`qwen4-q4k` (61.70 GiB, Qwen4-35B-A3B) is defined but does not start. Every
-published toolbox image stops with `ds4: unsupported qwen4exp embedding_length
-2048`, because the image builds from a fork branch that predates upstream Qwen4
-support. The evidence chain is in `tasks/20261218-qwen4.md`, Stage 1.
+`qwen4-q4k` (61.70 GiB, Qwen4-35B-A3B) needs its own engine image. No published
+toolbox image loads it: they build from a fork branch frozen on 2026-10-31, before
+upstream added Qwen4 on 2026-12-05, so every one of them stops with
+`ds4: unsupported qwen4exp embedding_length 2048`. Build the engine from upstream
+once:
+
+```
+scripts/build-ds4-main.sh          # about 11 minutes, needs network
+```
+
+It tags `ds4-qwen4:selfbuild` plus a dated tag, and writes a provenance record to
+`logs/`. After that, `scripts/start-ds4.sh qwen4-q4k` finds the image on its own.
+Any other profile still uses the shipped `rocm-10.0` image. The evidence chain is
+in `tasks/20261218-qwen4.md`, Stage 1.
+
+The vision encoder is inside the Qwen4 GGUF, so this profile passes no `--vision`
+file and `VISION=1` is refused. Images still work: the server loads the built-in
+encoder and advertises `input_modalities: [text, image]`.
 
 Add `--vision` to a pull, or `VISION=1` to a start, to use a profile's image
 encoder. `qwen38-q2`, `v4flash-vision` and `glm53-q2` ship with one.

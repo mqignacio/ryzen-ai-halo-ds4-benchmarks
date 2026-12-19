@@ -32,7 +32,7 @@ fi
 PROFILE="$1"
 load_model_profile "$PROFILE"
 
-IMAGE="${IMAGE:-docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0}"
+IMAGE="${IMAGE:-${MODEL_IMAGE:-docker.io/kyuz0/strix-halo-ds4-toolbox:rocm-10.0}}"
 CONTAINER="${CONTAINER:-ds4-server}"
 MODELS_DIR="${MODELS_DIR:-$HOME/ds4}"
 PORT="${PORT:-8000}"
@@ -83,6 +83,19 @@ fi
 if [[ "$DRY_RUN" != "1" ]]; then
   if podman container exists "$CONTAINER" 2>/dev/null; then
     echo "ERROR: container $CONTAINER already exists. Run scripts/stop-ds4.sh first." >&2
+    exit 1
+  fi
+  # A profile may need an engine image that is not the shipped toolbox. Catch a
+  # missing image here, where the fix is one line, rather than at podman run.
+  if ! podman image exists "$IMAGE" 2>/dev/null; then
+    echo "ERROR: image not present locally: $IMAGE" >&2
+    if [[ -n "$MODEL_IMAGE" ]]; then
+      echo "This profile needs a self-built engine. Build it first:" >&2
+      echo "  scripts/build-ds4-main.sh" >&2
+      echo "or point at another image: IMAGE=<tag> scripts/start-ds4.sh $PROFILE" >&2
+    else
+      echo "Pull it: podman pull $IMAGE" >&2
+    fi
     exit 1
   fi
   # Refuse to start when something else already listens on the port.
@@ -150,6 +163,7 @@ if [[ "$KV_CACHE" == "1" ]]; then
 fi
 
 echo "  model   : $MODEL_FILE"
+echo "  image   : $IMAGE"
 echo "  ctx     : $CTX"
 echo "  port    : 127.0.0.1:$PORT"
 echo "  stream  : $([[ "$SSD_STREAMING" == "1" ]] && echo "ssd streaming${SSD_EXPERTS:+ (experts $SSD_EXPERTS)}" || echo "resident")"

@@ -29,6 +29,10 @@ MODEL_PROFILES="v4-flash glm53-q2 qwen38-q2 ds41f-q2 qwen4-q4k v4flash-vision"
 # MODEL_PREFILL_CHUNK                 --prefill-chunk, empty means server default
 # MODEL_VISION_FILE MODEL_VISION_REPO MODEL_VISION_BYTES
 #                                     matching vision encoder, empty if none
+# MODEL_IMAGE                         engine image, empty means the shipped
+#                                     toolbox. Set when no published image can
+#                                     run this model; start-ds4.sh still lets
+#                                     IMAGE= win
 # MODEL_NOTE                          one line for humans
 load_model_profile() {
   local name="$1"
@@ -43,6 +47,7 @@ load_model_profile() {
   MODEL_VISION_FILE=""
   MODEL_VISION_REPO=""
   MODEL_VISION_BYTES=""
+  MODEL_IMAGE=""
   MODEL_NOTE=""
 
   case "$name" in
@@ -108,14 +113,20 @@ load_model_profile() {
       # 9f4ec1d7a5d00d838ff14ba914076367dd5fa9e58bcb502d0b958de1673ba956
       # equals the Hub's own LFS id.
       MODEL_BYTES=66253568128
-      # Provisional until a 20261218 context ladder can run. It cannot run yet:
-      # no published image in the toolbox registry loads this file. Both
-      # `rocm-10.0` (built 2026-11-15) and `rocm-10.0_20261214T201344` (built
-      # 2026-12-14) stop with `ds4: unsupported qwen4exp embedding_length 2048`.
-      # They track `kyuz0/ds4:main-gfx1151`, whose head is 2026-10-31 and which
-      # has no Qwen4-35B shape; upstream `antirez/ds4` added it on 2026-12-05.
-      MODEL_CTX=32768
+      # Largest context that loads and answers, measured 2026-12-19: the model's
+      # own architectural maximum. Planned memory 72.76 GiB = resident 22.70 +
+      # KV 28.20 + buffers 21.86, and USED_GTT was 67,626 MB of 112,640 MB.
+      # The benchmark ladder reports the usable ceiling; this is the start value.
+      # No published image loads this file: both `rocm-10.0` (2026-11-15) and
+      # `rocm-10.0_20261214T201344` (2026-12-14) stop with `ds4: unsupported
+      # qwen4exp embedding_length 2048`, because they build from
+      # `kyuz0/ds4:main-gfx1151`, whose head is 2026-10-31. Build the engine with
+      # `scripts/build-ds4-main.sh` and pass IMAGE= to start-ds4.sh.
+      MODEL_CTX=1048576
       MODEL_MTP=1
+      # No shipped image loads this file: build one from upstream with
+      # scripts/build-ds4-main.sh, which tags both a dated tag and this alias.
+      MODEL_IMAGE="ds4-qwen4:selfbuild"
       MODEL_NOTE="Qwen4-35B-A3B Q4_K routed experts, BF16 elsewhere, 61.70 GiB on disk but only 23.56 GiB resident. The other 38.15 GiB is a BF16 n-gram table read from disk by default, so keep it on the NVMe. The vision encoder is inside this one GGUF, so no separate --vision file is passed."
       ;;
     v4flash-vision)
