@@ -483,6 +483,20 @@ def _sha256(path):
     return h.hexdigest()
 
 
+def active_profiles(rows):
+    """The profiles that actually have answers in this results directory.
+
+    A directory may hold one model only, for example a follow-up round that adds
+    a fifth model without re-scoring the other four. The packet then has one
+    position per model present, never a column nobody answered.
+    """
+    return [p for p in PROFILES if any(r.get("model_profile") == p for r in rows)]
+
+
+def positions_for(profiles):
+    return POSITIONS[:len(profiles)]
+
+
 def build_packet(results_dir, seed=SHUFFLE_SEED):
     bundle = load_cases()
     cases, dims = bundle["cases"], bundle["dimensions"]
@@ -490,9 +504,12 @@ def build_packet(results_dir, seed=SHUFFLE_SEED):
     rows = [r for r in rows if r.get("dimension") == DIMENSION]
     model_ids = sorted({r.get("model_id") for r in rows if r.get("model_id")})
 
+    profiles = active_profiles(rows)
+    if not profiles:
+        raise SystemExit("no subjective answers in this results directory")
     selected, missing = {}, []
     for case in cases:
-        for profile in PROFILES:
+        for profile in profiles:
             got = [r for r in rows if r.get("case_id") == case["id"]
                    and r.get("model_profile") == profile]
             if not got:
@@ -503,7 +520,9 @@ def build_packet(results_dir, seed=SHUFFLE_SEED):
     if missing:
         raise SystemExit("no answer for: " + ", ".join(missing))
 
-    assign, used_seed, counts = assign_positions([c["id"] for c in cases], PROFILES, seed)
+    min_each = 1 if len(profiles) < 3 else MIN_PER_POSITION
+    assign, used_seed, counts = assign_positions([c["id"] for c in cases], profiles, seed,
+                                                 min_each=min_each)
 
     redactions, assists = [], {}
     answer_text = {}
@@ -527,7 +546,8 @@ def build_packet(results_dir, seed=SHUFFLE_SEED):
             else:
                 assists[(case["id"], pos)] = score_checkable(case, clean) or {}
 
-    packet = render_packet(bundle, cases, dims, answer_text, assists)
+    packet = render_packet(bundle, cases, dims, answer_text, assists,
+                           positions_for(profiles))
     packet_path = os.path.join(results_dir, "subjective_packet.md")
     with open(packet_path, "w", encoding="utf-8") as f:
         f.write(packet)
@@ -616,9 +636,10 @@ judge. This is not a leaderboard.
 """
 
 
-def render_packet(bundle, cases, dims, answer_text, assists):
-    out = [INSTRUCTIONS.format(n_cases=len(cases), n_answers=len(POSITIONS),
-                              first=POSITIONS[0], last=POSITIONS[-1])]
+def render_packet(bundle, cases, dims, answer_text, assists, positions=None):
+    positions = tuple(positions or POSITIONS)
+    out = [INSTRUCTIONS.format(n_cases=len(cases), n_answers=len(positions),
+                              first=positions[0], last=positions[-1])]
     for dim in dims:
         dim_cases = [c for c in cases if c["dimension"] == dim["id"]]
         if not dim_cases:
@@ -643,28 +664,29 @@ def render_packet(bundle, cases, dims, answer_text, assists):
             out.append("```text")
             out.append(case["prompt"])
             out.append("```\n")
-            for pos in POSITIONS:
+            for pos in positions:
                 out.append(f"### Answer {pos}\n")
                 out.append(answer_text[(case["id"], pos)])
                 out.append("")
             out.append(f"\n### Your scores — Case {case['id']}\n")
             if case.get("human_scored"):
-                out.append("| Criterion | " + " | ".join(POSITIONS) + " |")
-                out.append("|---|" + "---|" * len(POSITIONS))
+                out.append("| Criterion | " + " | ".join(positions) + " |")
+                out.append("|---|" + "---|" * len(positions))
                 for crit in dim["criteria"]:
-                    out.append(f"| {crit} | " + " | ".join("" for _ in POSITIONS) + " |")
+                    out.append(f"| {crit} | " + " | ".join("" for _ in positions) + " |")
             else:
                 out.append("No human score needed: the final answer is checked mechanically.")
             out.append("")
             out.append(f"### Computed counts — Case {case['id']} (counts, not scores)\n")
-            out.append(render_assists(case, assists))
+            out.append(render_assists(case, assists, positions))
             out.append("")
         out.append("\n---\n")
     return "\n".join(out)
 
 
-def render_assists(case, assists):
-    rows = [assists[(case["id"], pos)] for pos in POSITIONS]
+def render_assists(case, assists, positions=None):
+    positions = tuple(positions or POSITIONS)
+    rows = [assists[(case["id"], pos)] for pos in positions]
     if case["dimension"] == "writing":
         keys = [("words", "words"), ("core_tells", "core AI-tell hits (task list)"),
                 ("extended_tells", "extended AI-tell hits"),
@@ -690,8 +712,8 @@ def render_assists(case, assists):
                 ("supporting_evidence", "supporting evidence present")]
     else:
         if not case.get("human_scored"):
-            out = ["| Measure | " + " | ".join(POSITIONS) + " |",
-                   "|---|" + "---|" * len(POSITIONS)]
+            out = ["| Measure | " + " | ".join(positions) + " |",
+                   "|---|" + "---|" * len(positions)]
             out.append("| final answer, as written | " + " | ".join(
                 _cell(r.get("final_answer_raw")) for r in rows) + " |")
             out.append("| parsed value | " + " | ".join(
@@ -705,8 +727,8 @@ def render_assists(case, assists):
             return "\n".join(out)
         return "No mechanical assist defined for this case; score it from the rubric."
 
-    out = ["| Measure | " + " | ".join(POSITIONS) + " |",
-           "|---|" + "---|" * len(POSITIONS)]
+    out = ["| Measure | " + " | ".join(positions) + " |",
+           "|---|" + "---|" * len(positions)]
     for field, label in keys:
         out.append(f"| {label} | " + " | ".join(_cell(r.get(field)) for r in rows) + " |")
     return "\n".join(out)
@@ -768,24 +790,31 @@ def verify(results_dir):
     check("every answer is stop, or length after a larger-budget re-run", not bad,
           "all accounted for" if not bad else "; ".join(bad))
 
-    counts = {p: [0] * len(POSITIONS) for p in PROFILES}
+    # Positions and models as the packet actually holds them, so a one-model
+    # follow-up round verifies against its own shape instead of the full one.
+    key_positions = sorted({pos for v in key["positions"].values() for pos in v})
+    key_profiles = sorted({info["profile"] for v in key["positions"].values()
+                           for info in v.values()})
+    min_each = 1 if len(key_profiles) < 3 else MIN_PER_POSITION
+    counts = {p: [0] * len(key_positions) for p in key_profiles}
     for positions in key["positions"].values():
-        for i, pos in enumerate(POSITIONS):
+        for i, pos in enumerate(key_positions):
             counts[positions[pos]["profile"]][i] += 1
-    thin = [f"{p} {c}" for p, c in counts.items() if min(c) < MIN_PER_POSITION]
-    check(f"every model in every position at least {MIN_PER_POSITION} times", not thin,
+    thin = [f"{p} {c}" for p, c in counts.items() if min(c) < min_each]
+    unit = "time" if min_each == 1 else "times"
+    check(f"every model in every position at least {min_each} {unit}", not thin,
           json.dumps(counts) if not thin else "; ".join(thin))
 
     missing = []
     for case in cases:
-        for pos in POSITIONS:
+        for pos in key_positions:
             block = _answer_block(packet, case["id"], pos)
             if not block.strip():
                 missing.append(f"{case['id']}/{pos}")
     check("every answer present and non-empty", not missing,
-          f"{len(cases)} cases x {len(POSITIONS)}" if not missing else ", ".join(missing))
+          f"{len(cases)} cases x {len(key_positions)}" if not missing else ", ".join(missing))
 
-    placeholders = [(c["id"], p) for c in cases for p in POSITIONS
+    placeholders = [(c["id"], p) for c in cases for p in key_positions
                     if _answer_block(packet, c["id"], p).startswith("[No answer text.")]
     check("a model that produced no text is marked, not hidden", True,
           f"{len(placeholders)} placeholder(s): {placeholders}")
@@ -799,7 +828,7 @@ def verify(results_dir):
         found = set()
         for line in table or []:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if cells and cells[0] in crits and len(cells) == len(POSITIONS) + 1:
+            if cells and cells[0] in crits and len(cells) == len(key_positions) + 1:
                 found.add(cells[0])
         if found != set(crits):
             table_missing.append(case["id"])

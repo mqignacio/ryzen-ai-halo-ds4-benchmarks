@@ -354,14 +354,23 @@ def render_summary(ctx, speed, coding, vision, profiles):
                        f"({fmt((vi.get('rate') or 0) * 100, 0, '%')})")
         if not caps.has_vision(p):
             vision_cell = caps.VISION_NA
+        # No rows is not the same as zero passes. A directory that ran only some
+        # dimensions says so, per cell.
+        if not vi.get("runs"):
+            vision_cell = "not run here" if caps.has_vision(p) else caps.VISION_NA
+        coding_cell = f"{co.get('passes', 0)}/{co.get('runs', 0)} ({fmt((co.get('rate') or 0) * 100, 0, '%')})"
+        if not co.get("runs"):
+            coding_cell = "not run here"
         engines = [engine_label(t) for t in engines_for(ENGINE_ROWS, p)] or ["not recorded"]
         rows.append([
             LABEL.get(p, p),
             caps.regime(p),
             " / ".join(engines),
-            fmt(c.get("usable_max"), suffix="") if c.get("usable_max") else "none measured",
-            f"{fmt(s.get('decode_median'))} ({fmt(s.get('decode_min'))}–{fmt(s.get('decode_max'))})",
-            f"{co.get('passes', 0)}/{co.get('runs', 0)} ({fmt((co.get('rate') or 0) * 100, 0, '%')})",
+            (fmt(c.get("usable_max"), suffix="") if c.get("usable_max")
+             else ("none measured" if c.get("rungs") else "not measured here")),
+            (f"{fmt(s.get('decode_median'))} ({fmt(s.get('decode_min'))}–{fmt(s.get('decode_max'))})"
+             if s.get("decode_median") else "not run here"),
+            coding_cell,
             vision_cell,
         ])
     return table(headers, rows)

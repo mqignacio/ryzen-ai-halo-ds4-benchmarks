@@ -46,6 +46,12 @@ def main():
     rows = [json.loads(line) for line in open(raw_path, encoding="utf-8") if line.strip()]
     report = open(report_path, encoding="utf-8").read()
     profiles = sorted({r["model_profile"] for r in rows})
+    # A results directory may hold only some dimensions, for example the speed
+    # sweep that the four published models were re-measured with on a newer
+    # engine. Coverage is checked for the dimensions this directory ran; an
+    # absent dimension is out of scope here, never a silent zero.
+    ran = {r.get("dimension") for r in rows}
+    dims = tuple(d for d in DIMENSIONS if d in ran)
 
     checks = []
 
@@ -55,12 +61,13 @@ def main():
     # 1 every profile answered in every dimension it can run here. A profile
     # with no ROCm image path has no vision rows by design, so that cell is
     # exempt and the report must say why instead.
-    missing = [(p, d) for p in profiles for d in DIMENSIONS
+    missing = [(p, d) for p in profiles for d in dims
                if not (d == "vision" and not caps.has_vision(p))
                if not any(r["model_profile"] == p and r.get("dimension") == d
                           and r.get("verdict") in ("pass", "ok", "fail")
                           and (r.get("run") or 0) >= 1 for r in rows)]
-    check(f"all {len(profiles)} models answered at least once in every dimension they can run",
+    check(f"all {len(profiles)} models answered at least once in every dimension this "
+          f"directory ran ({', '.join(dims)})",
           not missing, f"missing cells: {missing or 'none'}")
 
     # 1b a profile with no vision must say n/a with a reason in its summary
