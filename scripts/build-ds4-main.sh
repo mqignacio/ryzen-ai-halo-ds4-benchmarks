@@ -107,7 +107,11 @@ fi
   echo "ds4_repo: $DS4_REPO"
   echo "ds4_branch: $DS4_BRANCH"
   echo "ds4_branch_head_at_build: $head_sha"
-  echo "ds4_source_from_log: ${cloned#ds4 source: }"
+  if [[ -n "$cloned" ]]; then
+    echo "ds4_source_from_log: ${cloned#ds4 source: }"
+  else
+    echo "ds4_source_from_log: clone step served from cache; use ds4_branch_head_at_build"
+  fi
 } > "$PROV"
 
 echo

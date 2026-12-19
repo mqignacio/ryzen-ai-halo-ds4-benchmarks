@@ -1,0 +1,10 @@
+tag: ds4-qwen4:selfbuild-20261219
+alias: ds4-qwen4:selfbuild
+image_id: 35b8200889dcb3f7851955daa1351c3291c7c95486809c46a4aa55ceed9db4be
+built_at: 2026-12-19T14:37:47+0800
+dockerfile_url: https://raw.githubusercontent.com/kyuz0/strix-halo-ds4-toolbox/main/toolboxes/Dockerfile.rocm-10.0
+dockerfile_sha256: bc45c926bea356442c94cefd36677140639ff5f26c1ff258d6ef846d68cf209e
+ds4_repo: https://github.com/antirez/ds4.git
+ds4_branch: main
+ds4_branch_head_at_build: 3ac9b79bea2dbd8375c47ddf347fe35535197038
+ds4_source_from_log: clone step served from cache; use ds4_branch_head_at_build

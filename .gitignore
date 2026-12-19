@@ -8,7 +8,10 @@
 
 # Logs
 *.log
-logs/
+# The directory is ignored file by file, not as a whole, so one exception below
+# can still work: a build provenance record is evidence, not a log.
+logs/*
+!logs/*.src
 
 # Local scratch
 .tmp/
