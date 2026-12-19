@@ -740,6 +740,23 @@ def build_notes(ctx, speed, coding, vision, profiles):
     if not ctx_notes:
         ctx_notes.append("No context results were recorded.")
 
+    # A rung with fewer attempts than the rest of the ladder is a deviation, and
+    # the report says so with the cost that caused it. Never present one attempt
+    # as if it were three.
+    usual = max([r["attempts"] for p in profiles for r in ctx.get(p, {}).get("rungs", [])] or [0])
+    for p in profiles:
+        for r in ctx.get(p, {}).get("rungs", []):
+            if r["attempts"] and usual and r["attempts"] < usual:
+                cost = r.get("median_ttft")
+                unit = "attempt" if r["attempts"] == 1 else "attempts"
+                cost_txt = (f"Each attempt there waited about {fmt(cost, 0)} s for its "
+                            f"first token, so another one " if cost else "Another attempt ")
+                ctx_notes.append(
+                    f"**{LABEL.get(p, p)}, {r['ctx']:,} tokens: {r['attempts']} {unit}, "
+                    f"where the rest of that ladder has {usual}.** {cost_txt}would have "
+                    f"run past the time budget. The rung keeps the attempts it got and is "
+                    f"never rounded up to the rest of the ladder's count.")
+
     loaded = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
                  if r["attempts"] > 0)
     loaded_failed = sum(1 for p in profiles for r in ctx.get(p, {}).get("rungs", [])
@@ -816,10 +833,23 @@ def build_notes(ctx, speed, coding, vision, profiles):
         usage.append(f"- **{LABEL.get(p, p)}** — " + "; ".join(bits) + ".")
 
     if profiles:
-        summary_notes.append(
-            "The summary above is the whole objective picture: context, speed, coding and "
-            f"vision, for {len(profiles)} models, on one machine. Subjective quality is not "
-            "in it.")
+        # Say which dimensions this directory actually holds. A directory that
+        # adds one model to an existing table has speed for every model and the
+        # full set for one, and claiming otherwise would be false.
+        dims_here = sorted({r.get("dimension") for r in ENGINE_ROWS
+                            if (r.get("run") or 0) >= 1})
+        dims_here = [d for d in ("context", "speed", "coding", "vision") if d in dims_here]
+        full = all((ctx.get(p, {}).get("rungs") and speed.get(p, {}).get("decode_median")
+                    and coding["per"].get(p, {}).get("runs")
+                    and vision["per"].get(p, {}).get("runs"))
+                   for p in profiles)
+        scope = (f"The summary above is the whole objective picture: "
+                 f"{', '.join(dims_here)}, for {len(profiles)} models, on one machine."
+                 if full else
+                 f"This directory holds {', '.join(dims_here)}, but not every one of them "
+                 f"for every model. A cell that reads 'not run here' or 'not measured here' "
+                 f"was outside this run; the other results directories carry it.")
+        summary_notes.append(scope + " Subjective quality is not in it.")
 
     return ("\n\n".join(ctx_notes), "\n\n".join(speed_notes), "\n\n".join(coding_notes),
             "\n\n".join(vision_notes), "\n".join(usage), "\n\n".join(summary_notes))

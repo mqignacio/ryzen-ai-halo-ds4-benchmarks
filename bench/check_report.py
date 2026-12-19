@@ -58,17 +58,32 @@ def main():
     def check(name, ok, evidence):
         checks.append((name, bool(ok), evidence))
 
-    # 1 every profile answered in every dimension it can run here. A profile
-    # with no ROCm image path has no vision rows by design, so that cell is
-    # exempt and the report must say why instead.
-    missing = [(p, d) for p in profiles for d in dims
-               if not (d == "vision" and not caps.has_vision(p))
-               if not any(r["model_profile"] == p and r.get("dimension") == d
-                          and r.get("verdict") in ("pass", "ok", "fail")
-                          and (r.get("run") or 0) >= 1 for r in rows)]
-    check(f"all {len(profiles)} models answered at least once in every dimension this "
-          f"directory ran ({', '.join(dims)})",
-          not missing, f"missing cells: {missing or 'none'}")
+    # 1 a profile that ran a dimension must have run all of its cases. A
+    # directory may legitimately hold speed for every model and the full
+    # objective only for one (that is how a single model is added to a table),
+    # so the requirement is internal completeness, not blanket coverage: no
+    # profile may be half-measured inside a dimension it entered. A profile with
+    # no image path never enters vision, so it cannot be half-measured there.
+    # `context` is exempt: a ladder stops at each model's own ceiling, so the
+    # rungs differ per model by design. Its own checks below cover it.
+    partial = []
+    for d in [d for d in dims if d != "context"]:
+        cases_of = {}
+        for r in rows:
+            if r.get("dimension") != d or (r.get("run") or 0) < 1:
+                continue
+            if r.get("verdict") not in ("pass", "ok", "fail"):
+                continue
+            cases_of.setdefault(r["model_profile"], set()).add(r.get("case_id"))
+        everything = set().union(*cases_of.values()) if cases_of else set()
+        for p, got in cases_of.items():
+            gone = sorted(everything - got)
+            if gone:
+                partial.append(f"{p}/{d} missing {gone}")
+    fixed = [d for d in dims if d != "context"]
+    check(f"every model that ran a case-set dimension of this directory "
+          f"({', '.join(fixed)}) ran all of its cases",
+          not partial, f"{len(partial)} partial: {'; '.join(partial)}" if partial else "complete")
 
     # 1b a profile with no vision must say n/a with a reason in its summary
     # vision cell, never a pass count. The check reads the cell, not the line:
@@ -147,7 +162,9 @@ def main():
     vision_cases = sorted({r["case_id"] for r in rows
                            if r.get("dimension") == "vision"
                            and not str(r["case_id"]).endswith("_control")})
-    no_control = [(p, c) for p in profiles if caps.has_vision(p) for c in vision_cases
+    ran_vision = {r["model_profile"] for r in rows if r.get("dimension") == "vision"}
+    no_control = [(p, c) for p in profiles if caps.has_vision(p) and p in ran_vision
+                  for c in vision_cases
                   if not any(r["model_profile"] == p
                              and r["case_id"] == c + "_control"
                              and (r.get("run") or 0) >= 1 for r in rows)]

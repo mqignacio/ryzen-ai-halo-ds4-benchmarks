@@ -6,7 +6,7 @@ the script and regenerate.
 
 | | |
 |---|---|
-| Generated | 2026-12-19T21:32:12+08:00 |
+| Generated | 2026-12-20T02:59:15+08:00 |
 | Machine | AMD Ryzen AI MAX+ 395 (Strix Halo, `gfx1151`), 125.12 GiB RAM, 110 GiB GPU shared pool, ROCm 10.0.0 |
 | Raw log | `bench/results/20261205/raw.jsonl` |
 | Raw rows | 386 |
@@ -43,7 +43,7 @@ A streamed decode waits on disk reads, so its tokens per second describe this di
 
 **Engine.** No row here records its engine image. These runs predate the `engine` field, so the report cannot name the build; the raw log is the record of what ran.
 
-The summary above is the whole objective picture: context, speed, coding and vision, for 4 models, on one machine. Subjective quality is not in it.
+The summary above is the whole objective picture: context, speed, coding, vision, for 4 models, on one machine. Subjective quality is not in it.
 
 ## Dimension 1 — maximum usable context
 
