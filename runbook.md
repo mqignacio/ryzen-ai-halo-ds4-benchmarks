@@ -60,9 +60,11 @@ encoder and advertises `input_modalities: [text, image]`.
 Add `--vision` to a pull, or `VISION=1` to a start, to use a profile's image
 encoder. `qwen38-q2`, `v4flash-vision` and `glm53-q2` ship with one.
 
-`ds41f-q2` also has an encoder on disk, and it still has no image path on this
-machine. Upstream ds4 documents V4.1 Flash vision as Metal-only. Do not expect
-images from that profile.
+`ds41f-q2` also has an encoder on disk, and the kyuz0 1017 encoder is the one
+that works on ROCm; the antirez encoder of the same size is rejected.
+
+`qwen4-q4k` carries its image encoder inside the main GGUF, so it needs no
+`--vision` file and `VISION=1` still enables images.
 
 ### The V4.1 set
 
@@ -194,6 +196,7 @@ overflows.
 | `glm53-q2` | `glm-5.3-flash`, `-chat`, `-reasoner` | 196,608 | 95.23 GiB planned |
 | `qwen38-q2` | `qwen3.8-flash-next`, `-chat`, `-reasoner` | 262,144 | 51.74 GiB planned |
 | `ds41f-q2` | `deepseek-v4.1-flash` | 262,144 | 92.62 GiB planned |
+| `qwen4-q4k` | `qwen4-35b-a3b`, `-chat`, `-reasoner` | 1,048,576 | 72.76 GiB planned |
 
 The top of each window is usable but slow to fill. A prompt that fills it takes
 about 47 minutes to prefill on V4 Flash, 31 minutes on GLM, 15 minutes on Qwen3.8
