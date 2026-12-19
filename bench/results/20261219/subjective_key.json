@@ -1,0 +1,155 @@
+{
+  "generated": "2026-12-20T03:42:56+0800",
+  "results_dir": "/home/mqi/proj-ryzen-ai-halo-ds4-benchmarks/bench/results/20261219",
+  "warning": "NOT BLIND. Do not open this file before the human has finished scoring.",
+  "shuffle_seed": 20261201,
+  "sampling": {
+    "temperature": 0,
+    "seed": 20261201,
+    "thinking": "on",
+    "max_tokens_per_case": {
+      "W1": 4096,
+      "W2": 4096,
+      "W3": 4096,
+      "P1": 8192,
+      "P2": 8192,
+      "R1": 16384,
+      "R2": 16384,
+      "R3": 16384,
+      "R4": 16384,
+      "I1": 8192,
+      "I2": 8192
+    }
+  },
+  "position_counts": {
+    "qwen4-q4k": [
+      11
+    ]
+  },
+  "positions": {
+    "W1": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 14.149,
+        "chars": 1233
+      }
+    },
+    "W2": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 38.278,
+        "chars": 2424
+      }
+    },
+    "W3": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 4096,
+        "latency_s": 47.239,
+        "chars": 1107
+      }
+    },
+    "P1": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 101.003,
+        "chars": 3920
+      }
+    },
+    "P2": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 2,
+        "finish_reason": "stop",
+        "max_tokens": 32768,
+        "latency_s": 230.895,
+        "chars": 4136
+      }
+    },
+    "R1": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 28.035,
+        "chars": 1946
+      }
+    },
+    "R2": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 19.394,
+        "chars": 788
+      }
+    },
+    "R3": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 55.12,
+        "chars": 3697
+      }
+    },
+    "R4": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 16384,
+        "latency_s": 65.955,
+        "chars": 3849
+      }
+    },
+    "I1": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 2,
+        "finish_reason": "length",
+        "max_tokens": 32768,
+        "latency_s": 797.758,
+        "chars": 131
+      }
+    },
+    "I2": {
+      "A": {
+        "profile": "qwen4-q4k",
+        "model_id": "qwen4-35b-a3b",
+        "attempt": 1,
+        "finish_reason": "stop",
+        "max_tokens": 8192,
+        "latency_s": 78.902,
+        "chars": 2971
+      }
+    }
+  },
+  "redactions": [],
+  "packet_sha256_at_generation": "46481287779056e59bd4da477b32bf426f675aef855a034692fd63a2ae5c6813",
+  "scores_confirmed_at": null
+}

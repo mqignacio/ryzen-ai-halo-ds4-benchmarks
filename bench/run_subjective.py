@@ -452,7 +452,8 @@ def assign_positions(case_ids, profiles, seed=SHUFFLE_SEED, min_each=MIN_PER_POS
         for pos, p in enumerate(assign[cid]):
             counts[p][pos] += 1
 
-    for _ in range(8000):
+    # One model in the packet means one position and nothing to swap.
+    for _ in range(8000 if n >= 2 else 0):
         cid = rng.choice(ids)
         a, b = rng.sample(range(n), 2)
         ma, mb = assign[cid][a], assign[cid][b]
