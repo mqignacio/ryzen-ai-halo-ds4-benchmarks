@@ -557,6 +557,20 @@ position-bias control, which a one-model packet cannot measure.
       comparison against the best of the other four
 
 ### Stage 28 — publish `v1.1.0` — `[in_progress]`
-- [ ] Path scrub, secret scan, all four self-tests, `check_report.py` on both dirs
-- [ ] Tag `v1.1.0`, push `master` and the tag
-- [ ] Verify from a fresh clone
+- [x] Path scrub: 1 replacement in `bench/results/20261219/subjective_key.json`,
+      0 remaining, recorded in `bench/results/PROVENANCE.md`
+- [x] Secret scan: 0 hits for key prefixes, JWTs, bearer headers or quoted
+      secrets; all 16 long-hex values accounted for (9 generated-file hashes that
+      match their files, the image ID, the Dockerfile SHA-256, one upstream
+      commit, four published model SHA-256s)
+- [x] All four self-tests, `check_report.py` 14/14 on 20261205 and 20261219,
+      subjective `--verify` 6/6 on all three packets
+- [x] `v1.1.0` tagged locally, pointing at `ddfe756`
+- [x] Verified from a clean clone: 100 files, 0 weights, 0 absolute home paths,
+      tag equals HEAD, self-tests pass, both reports 14/14, packet 47/47
+- [ ] Push `master` and `v1.1.0` (waiting on the human's go-ahead)
+
+**Note on 20261130.** `check_report.py` fails 4 of 14 on that directory, and did
+before this release too: its 308 rows carry no `regime` field, and that check
+existed at `v1.0.0`. The directory is the three-model run kept for history. The
+two directories that back the published tables pass 14/14.
