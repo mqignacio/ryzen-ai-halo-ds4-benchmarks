@@ -31,10 +31,24 @@ Nothing else in any result file was edited. Every number in `objective.md` and
 `subjective.md` is recomputed from the raw logs by `report_objective.py` and
 `unblind_subjective.py`, so the scrub cannot have changed a result.
 
-## The subjective packet was edited by hand, on purpose
+## Absolute home path replaced, 2026-12-20 (v1.1.0)
 
-`bench/results/20261205/subjective_packet.md` holds the human's 188 scores. The
-key records `packet_sha256_at_generation`, and the packet no longer matches it,
+One new result file carried the real home directory, in the same `results_dir`
+field as before.
+
+| File | Replacements | What the path was |
+|---|---|---|
+| `bench/results/20261219/subjective_key.json` | 1 | the `results_dir` field |
+
+`scripts/scrub-paths.sh` counted the replacement, refused nothing, and a
+fixed-string search for the real home path across tracked files returns nothing
+afterwards. Every JSON file still parses.
+
+## The subjective packets were edited by hand, on purpose
+
+`bench/results/20261205/subjective_packet.md` holds the human's 188 scores, and
+`bench/results/20261219/subjective_packet.md` holds 47 more for Qwen4. The keys
+record `packet_sha256_at_generation`, and the packets no longer match it,
 because filling the score tables is the intended edit. The score cells are the
 only thing written into that file. `unblind_subjective.py --check-only` reads
 every cell and reports any value outside 1 to 5 or any missing cell.
