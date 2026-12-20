@@ -568,7 +568,11 @@ position-bias control, which a one-model packet cannot measure.
 - [x] `v1.1.0` tagged locally, pointing at `ddfe756`
 - [x] Verified from a clean clone: 100 files, 0 weights, 0 absolute home paths,
       tag equals HEAD, self-tests pass, both reports 14/14, packet 47/47
-- [ ] Push `master` and `v1.1.0` (waiting on the human's go-ahead)
+- [x] Pushed `master` (`5f22c7f..9c40cfd`) and the tag `v1.1.0`, 2026-12-20
+      01:19 UTC, on the human's instruction
+- [x] Verified from a fresh clone of the GitHub remote: 100 files, 0 weights,
+      0 absolute home paths, both tags present, every self-test passes,
+      `check_report.py` 14/14 on both directories, packets 47/47 and 188/188
 
 **Note on 20261130.** `check_report.py` fails 4 of 14 on that directory, and did
 before this release too: its 308 rows carry no `regime` field, and that check
