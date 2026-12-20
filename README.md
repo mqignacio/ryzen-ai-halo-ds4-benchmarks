@@ -106,7 +106,7 @@ provenance record.
 | `bench/results/20261130` | objective, 4 dimensions | 3 resident | `objective.md` |
 | `bench/results/20261201` | subjective, blind packet | 3 resident | `subjective.md` |
 | `bench/results/20261205` | objective and subjective | 4, one streamed | `objective.md`, `subjective.md` |
-| `bench/results/20261219` | speed for five on one engine, full objective for Qwen4 | 5 | `objective.md` |
+| `bench/results/20261219` | speed for five on one engine, full objective and a 47-cell subjective round for Qwen4 | 5 | `objective.md`, `subjective.md` |
 
 `20261205` is the full comparison for the four models published in `v1.0.0`, on
 the shipped engine. `20261219` adds Qwen4 and re-measures every model's speed on
@@ -155,6 +155,35 @@ What the numbers say:
 
 The judge used only the anchor values 1, 3 and 5, and 143 of 188 cells are 5.
 That compressed scale separates less than a spread one, and the report says so.
+
+### Subjective, Qwen4 on its own, one judge
+
+Qwen4 was scored in a **second round**, after the other four, because it was
+added a week later. 47 cells, one position per case, same judge.
+
+| Dimension | Qwen4 | Best of the other four |
+|---|---|---|
+| Writing (median of 3 briefs) | 4.60 | 5.00 (V4 Flash Vision) |
+| Planning (2 briefs) | 3.83 | 4.67 (V4 Flash Vision) |
+| Reasoning (2 human-scored of 4) | 4.00 | 5.00 (three-way) |
+| Innovation (2 problems) | 2.20 | 4.60 (three-way) |
+| Checkable answers correct | 2/2 | 2/2 |
+
+What the numbers say:
+
+- On the objective side Qwen4 led everything. On the subjective side it does
+  not: it sits below V4 Flash Vision on writing, planning and reasoning, and it
+  is last on innovation.
+- Its innovation score is dragged down by `I1`, where it returned **no answer**
+  at all after spending its whole output budget on reasoning, twice. That case
+  scored 1. On `I2`, the case with an answer, it scored 3.40 against the other
+  four's 4.60 — so the gap is real, not only the missing case.
+- The judge again used only 1, 3 and 5: 5 cells at 1, 20 at 3, 22 at 5. Mean 3.72.
+
+**The caveat this round cannot escape.** The judge had already scored the other
+four and had read that report, so the new answers carried no label but could be
+named by elimination. A one-model packet also cannot measure position bias. The
+report states both, and nothing here is presented as a blind comparison.
 
 ## How to reproduce
 

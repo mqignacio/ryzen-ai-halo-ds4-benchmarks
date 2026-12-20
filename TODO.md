@@ -526,7 +526,7 @@ commit `3ac9b79b`.
 - [x] `objective.md` regenerated from 130 rows; `check_report.py` passes 14/14;
       the 20261205 directory also still passes 14/14
 
-### Stage 26 — subjective round for Qwen4 — `[in_progress]`
+### Stage 26 — subjective round for Qwen4 — `[completed 2026-12-20]`
 Qwen4's 11 answers are generated and the packet is built with one position:
 47 score cells. The human scores it in a second round.
 
@@ -535,8 +535,10 @@ Qwen4's 11 answers are generated and the packet is built with one position:
       then 32,768 tokens) and returned no text. The packet marks it as a
       placeholder instead of hiding it
 - [x] Packet and key: 1 position, 47 cells, `--verify` passes 6/6
-- [ ] The human fills 47 cells in `bench/results/20261219/subjective_packet.md`
-- [ ] `unblind_subjective.py --confirm-scores-complete --write-report`
+- [x] The human filled 47/47 cells; `--check-only` reads 47/47 with 0 problems
+- [x] `subjective.md` written, `scores_confirmed_at` recorded in the key. Qwen4
+      scores 4.60 writing, 3.83 planning, 4.00 reasoning, 2.20 innovation; the
+      judge used only 1, 3 and 5 again (5 / 20 / 22 cells), mean 3.72
 
 #### The blind caveat for this round
 
@@ -545,15 +547,16 @@ un-blinded report. This round's answers carry no model label, but the judge can
 name the model by elimination. The report says so, and it does not claim
 position-bias control, which a one-model packet cannot measure.
 
-### Stage 27 — documents — `[in_progress]`
+### Stage 27 — documents — `[completed 2026-12-20]`
 - [x] `README.md`: five models, the new results directory, the two-engine-build
       section with the per-model speed deltas, the build step in reproduce
 - [x] `runbook.md`: how to build the engine, how `qwen4-q4k` starts, the
       built-in encoder
 - [x] `tasks/20261218-qwen4.md`: Stage 1 route C, the numbers, the label
-- [ ] Subjective paragraphs in the README once the 47 cells are scored
+- [x] Subjective paragraphs in the README, with the second-round caveat and the
+      comparison against the best of the other four
 
-### Stage 28 — publish `v1.1.0` — `[not_started]`
+### Stage 28 — publish `v1.1.0` — `[in_progress]`
 - [ ] Path scrub, secret scan, all four self-tests, `check_report.py` on both dirs
 - [ ] Tag `v1.1.0`, push `master` and the tag
 - [ ] Verify from a fresh clone

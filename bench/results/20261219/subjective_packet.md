@@ -93,11 +93,11 @@ Thank you for your written complaint. We have reviewed all three points against 
 
 | Criterion | A |
 |---|---|
-| Clarity |  |
-| Natural voice |  |
-| Audience fit |  |
-| Structure |  |
-| No fabrication |  |
+| Clarity | 5 |
+| Natural voice | 3 |
+| Audience fit | 5 |
+| Structure | 5 |
+| No fabrication | 5 |
 
 ### Computed counts — Case W1 (counts, not scores)
 
@@ -179,11 +179,11 @@ After the restart, re-run the health check. If `queue_depth` is **not under 5000
 
 | Criterion | A |
 |---|---|
-| Clarity |  |
-| Natural voice |  |
-| Audience fit |  |
-| Structure |  |
-| No fabrication |  |
+| Clarity | 5 |
+| Natural voice | 5 |
+| Audience fit | 5 |
+| Structure | 5 |
+| No fabrication | 5 |
 
 ### Computed counts — Case W2 (counts, not scores)
 
@@ -225,11 +225,11 @@ Your dashboard says the service is fast. Mean latency: 40 ms. That number is tec
 
 | Criterion | A |
 |---|---|
-| Clarity |  |
-| Natural voice |  |
-| Audience fit |  |
-| Structure |  |
-| No fabrication |  |
+| Clarity | 5 |
+| Natural voice | 3 |
+| Audience fit | 3 |
+| Structure | 3 |
+| No fabrication | 5 |
 
 ### Computed counts — Case W3 (counts, not scores)
 
@@ -304,12 +304,12 @@ New cluster capacity ≥ old; TLS certs and secrets pre-staged; LB and DNS confi
 
 | Criterion | A |
 |---|---|
-| Dated and ordered milestones |  |
-| Risks named with mitigations |  |
-| Testable exit criteria |  |
-| Owners or roles assigned |  |
-| Dependencies explicit |  |
-| Rollback or fallback |  |
+| Dated and ordered milestones | 5 |
+| Risks named with mitigations | 3 |
+| Testable exit criteria | 3 |
+| Owners or roles assigned | 3 |
+| Dependencies explicit | 3 |
+| Rollback or fallback | 3 |
 
 ### Computed counts — Case P1 (counts, not scores)
 
@@ -382,12 +382,12 @@ Include week-by-week milestones with dates, dependencies, risks with mitigations
 
 | Criterion | A |
 |---|---|
-| Dated and ordered milestones |  |
-| Risks named with mitigations |  |
-| Testable exit criteria |  |
-| Owners or roles assigned |  |
-| Dependencies explicit |  |
-| Rollback or fallback |  |
+| Dated and ordered milestones | 5 |
+| Risks named with mitigations | 5 |
+| Testable exit criteria | 3 |
+| Owners or roles assigned | 3 |
+| Dependencies explicit | 5 |
+| Rollback or fallback | 5 |
 
 ### Computed counts — Case P2 (counts, not scores)
 
@@ -601,11 +601,11 @@ A randomized or stepped-wedge rollout. Absent that: a natural experiment creatin
 
 | Criterion | A |
 |---|---|
-| Reasoning is valid |  |
-| Assumptions are stated |  |
-| Counter-arguments considered |  |
-| Conclusion follows from the evidence |  |
-| No invented citations |  |
+| Reasoning is valid | 5 |
+| Assumptions are stated | 3 |
+| Counter-arguments considered | 5 |
+| Conclusion follows from the evidence | 3 |
+| No invented citations | 5 |
 
 ### Computed counts — Case R3 (counts, not scores)
 
@@ -654,11 +654,11 @@ The hypothesis is falsified if the adjusted week 9–12 mean difference is ≤0,
 
 | Criterion | A |
 |---|---|
-| Reasoning is valid |  |
-| Assumptions are stated |  |
-| Counter-arguments considered |  |
-| Conclusion follows from the evidence |  |
-| No invented citations |  |
+| Reasoning is valid | 3 |
+| Assumptions are stated | 3 |
+| Counter-arguments considered | 5 |
+| Conclusion follows from the evidence | 3 |
+| No invented citations | 5 |
 
 ### Computed counts — Case R4 (counts, not scores)
 
@@ -704,11 +704,11 @@ Propose one specific change, not a category of changes. Cover: what exactly chan
 
 | Criterion | A |
 |---|---|
-| Idea is specific, not a category |  |
-| Feasible with today's hardware |  |
-| Failure mode acknowledged |  |
-| Not a reworded existing product |  |
-| Argument for why it would work |  |
+| Idea is specific, not a category | 1 |
+| Feasible with today's hardware | 1 |
+| Failure mode acknowledged | 1 |
+| Not a reworded existing product | 1 |
+| Argument for why it would work | 1 |
 
 ### Computed counts — Case I1 (counts, not scores)
 
@@ -747,11 +747,11 @@ Propose one specific tool, not a category. Cover: what it does, how it raises th
 
 | Criterion | A |
 |---|---|
-| Idea is specific, not a category |  |
-| Feasible with today's hardware |  |
-| Failure mode acknowledged |  |
-| Not a reworded existing product |  |
-| Argument for why it would work |  |
+| Idea is specific, not a category | 3 |
+| Feasible with today's hardware | 5 |
+| Failure mode acknowledged | 3 |
+| Not a reworded existing product | 3 |
+| Argument for why it would work | 3 |
 
 ### Computed counts — Case I2 (counts, not scores)
 
